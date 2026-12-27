@@ -20,10 +20,10 @@ helpdesk/
 │   ├── src/
 │   │   ├── context/AuthContext.jsx  # Auth state + actions
 │   │   ├── utils/api.js             # Axios + interceptors
-│   │   ├── pages/
-│   │   │   ├── LoginPage.jsx
-│   │   │   ├── RegisterPage.jsx
-│   │   │   └── DashboardPage.jsx
+│   │   ├── components/              # Shell, ticket, board, charts, dialogs
+│   │   ├── lib/                     # Dates and text, shared motion timings
+│   │   ├── pages/                   # One file per screen
+│   │   ├── styles.css               # Colours, type and layout for both themes
 │   │   └── App.jsx                  # Router + protected routes
 │   ├── .env
 │   └── package.json
@@ -120,6 +120,8 @@ VITE_API_URL=http://localhost:5000/api
 | Layer | Technology |
 |-------|-----------|
 | Frontend | React 18, Vite, React Router v6 |
+| Motion | Motion for React, respects the reduced-motion setting |
+| Icons and type | Lucide, Archivo |
 | HTTP Client | Axios (with interceptors) |
 | Backend | Node.js, Express 4 |
 | Auth | JWT (access + refresh token rotation) |
@@ -135,5 +137,4 @@ VITE_API_URL=http://localhost:5000/api
 - [ ] Build `TicketListPage.jsx` and `CreateTicketPage.jsx`
 - [ ] Add ticket assignment workflow
 - [ ] Email notifications with Nodemailer
-- [ ] Charts with Recharts
 - [ ] AI integration with OpenAI API

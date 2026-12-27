@@ -1,374 +1,221 @@
-import { useState, useEffect, useCallback } from "react";
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { AlarmClock, Columns3, List, Plus, Search, Ticket as TicketIcon, Trash2, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
+import { ago, errorText, plural, useDebounced, useNow } from "../lib/format";
+import { quick } from "../lib/motion";
+import { Empty, Head, Loading, Priority, Segmented, Sla, Status } from "../components/ui";
+import TicketBoard from "../components/TicketBoard";
 
-const PRIORITY_COLORS = { Critical:"#ef4444", High:"#f59e0b", Medium:"#3b82f6", Low:"#6b7280" };
-const STATUS_COLORS   = { Open:"#3b82f6", "In Progress":"#f59e0b", Pending:"#6b7280", Resolved:"#22c55e", Closed:"#374151" };
-
-const Badge = ({ label, colorMap }) => {
-  const c = colorMap[label] || "#888";
-  return (
-    <span style={{ fontSize:10, fontWeight:600, padding:"2px 9px", borderRadius:99,
-      background: c+"22", color: c, whiteSpace:"nowrap" }}>
-      {label}
-    </span>
-  );
-};
-
-const SlaBadge = () => (
-  <span style={{ fontSize:10, fontWeight:700, padding:"2px 9px", borderRadius:99,
-    background:"rgba(239,68,68,.15)", color:"#ef4444", whiteSpace:"nowrap",
-    display:"inline-flex", alignItems:"center", gap:3 }}>
-    ⏰ SLA breached
-  </span>
-);
+const NO_META = { categories: [], priorities: [], statuses: [], agents: [] };
 
 export default function TicketListPage() {
   const { user } = useAuth();
-  const navigate  = useNavigate();
+  const { toast, confirm } = useFeedback();
+  const navigate = useNavigate();
+  const now = useNow();
+  const [params, setParams] = useSearchParams();
 
-  const [tickets,  setTickets]  = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [search,   setSearch]   = useState("");
-  const [filters,  setFilters]  = useState({ status:"", priority:"", category:"" });
-  const [meta,     setMeta]     = useState({ categories:[], priorities:[], statuses:[], agents:[] });
-  const [deleting, setDeleting] = useState(null);
-  const [slaOnly,  setSlaOnly]  = useState(false);
-
+  const [tickets, setTickets] = useState([]);
+  const [first, setFirst] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState(params.get("search") || "");
+  const [meta, setMeta] = useState(NO_META);
   const [selected, setSelected] = useState(new Set());
-  const [bulkAgent, setBulkAgent] = useState("");
-  const [bulkRunning, setBulkRunning] = useState(false);
-  const [bulkResult, setBulkResult] = useState(null);
+  const [agent, setAgent] = useState("");
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);
+  const request = useRef(0);
 
-  const role = user?.role;
-  const canCreate = ["Employee","Admin"].includes(role);
-  const canBulk = ["IT Support Agent","Manager","Admin"].includes(role);
-  const canDelete = (t) =>
-    role === "Admin" ||
-    (role === "Employee" && t.created_by_id === user.id && t.status === "Open");
+  // Filters live in the address, so a filtered list can be shared or reopened.
+  const [status, priority, category] = ["status", "priority", "category"].map((k) => params.get(k) || "");
+  const lateOnly = params.get("late") === "1";
+  const board = params.get("view") === "board";
+  const setParam = useCallback((key, value) => {
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (value) next.set(key, value); else next.delete(key);
+      return next;
+    }, { replace: true });
+  }, [setParams]);
 
-  const fetchTickets = useCallback(async () => {
+  const role = user.role;
+  const canCreate = ["Employee", "Admin"].includes(role);
+  const staff = role !== "Employee";
+  const canDelete = (t) => role === "Admin" || (role === "Employee" && t.created_by_id === user.id && t.status === "Open" && !t.assigned_to_id);
+
+  const query = useDebounced(search.trim());
+  const load = useCallback(async () => {
+    const id = ++request.current;
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (search)           params.append("search",   search);
-      if (filters.status)   params.append("status",   filters.status);
-      if (filters.priority) params.append("priority", filters.priority);
-      if (filters.category) params.append("category", filters.category);
-      const res = await api.get(`/tickets?${params}`);
+      const q = new URLSearchParams(Object.entries({ search: query, status, priority, category }).filter(([, v]) => v));
+      const res = await api.get(`/tickets?${q}`);
+      if (id !== request.current) return; // a newer search has started
       setTickets(res.data.tickets);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  }, [search, filters]);
-
-  useEffect(() => {
-    api.get("/tickets/meta/all").then(r => setMeta(r.data)).catch(console.error);
-  }, []);
-
-  useEffect(() => { fetchTickets(); }, [fetchTickets]);
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this ticket? This cannot be undone.")) return;
-    setDeleting(id);
-    try {
-      await api.delete(`/tickets/${id}`);
-      setTickets(prev => prev.filter(t => t.id !== id));
+      setError("");
     } catch (e) {
-      alert(e.response?.data?.message || "Delete failed");
-    } finally { setDeleting(null); }
-  };
-
-  const toggleSelect = (id) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectAll = (ticketsInView) => {
-    setSelected(prev => {
-      const allSelected = ticketsInView.length > 0 && ticketsInView.every(t => prev.has(t.id));
-      if (allSelected) return new Set();
-      return new Set(ticketsInView.map(t => t.id));
-    });
-  };
-
-  const clearSelection = () => { setSelected(new Set()); setBulkResult(null); };
-
-  const runBulkAction = async (action) => {
-    if (selected.size === 0) return;
-    if (action === "assign" && !bulkAgent) { alert("Select an agent to assign to first"); return; }
-
-    setBulkRunning(true);
-    setBulkResult(null);
-    try {
-      const res = await api.post("/tickets/bulk", {
-        ticket_ids: [...selected],
-        action,
-        assigned_to: action === "assign" ? bulkAgent : undefined,
-      });
-      setBulkResult(res.data);
-      await fetchTickets();
-      setSelected(new Set());
-      setBulkAgent("");
-    } catch (e) {
-      alert(e.response?.data?.message || "Bulk action failed");
+      if (id === request.current) setError(errorText(e, "Tickets didn't load. Check the connection and try again."));
     } finally {
-      setBulkRunning(false);
+      if (id === request.current) { setLoading(false); setFirst(false); }
+    }
+  }, [query, status, priority, category]);
+
+  useEffect(() => { load(); setSelected(new Set()); }, [load]);
+  useEffect(() => { api.get("/tickets/meta/all").then((r) => setMeta(r.data)).catch(() => {}); }, []);
+
+  const remove = async (t) => {
+    if (!(await confirm({ title: `Delete ${t.reference_no}?`, body: `"${t.title}" and its comments will be gone for good.`, action: "Delete ticket" }))) return;
+    try {
+      await api.delete(`/tickets/${t.id}`);
+      setTickets((p) => p.filter((x) => x.id !== t.id));
+      setSelected((p) => { const n = new Set(p); n.delete(t.id); return n; });
+      toast("Ticket deleted");
+    } catch (e) { toast(errorText(e, "The ticket wasn't deleted."), true); }
+  };
+
+  const move = async (ticket, next) => {
+    const before = ticket.status;
+    const set = (name) => setTickets((p) => p.map((t) => (t.id === ticket.id ? { ...t, status: name } : t)));
+    set(next.name);
+    try {
+      await api.put(`/tickets/${ticket.id}`, { status_id: next.id });
+      toast(`${ticket.reference_no} moved to ${next.name}`);
+      load();
+    } catch (e) {
+      set(before);
+      toast(errorText(e, "The ticket wasn't moved."), true);
     }
   };
 
-  const pageTitle = () => {
-    if (role === "Employee")         return "My Tickets";
-    if (role === "IT Support Agent") return "My Assigned Tickets";
-    return "All Tickets";
+  const bulk = async (action) => {
+    setRunning(true);
+    try {
+      const { data } = await api.post("/tickets/bulk", { ticket_ids: [...selected], action, assigned_to: action === "assign" ? agent : undefined });
+      if (data.failed > 0) setResult({ ...data, refs: Object.fromEntries(tickets.map((t) => [t.id, t.reference_no])) });
+      if (data.succeeded > 0) toast(`${plural(data.succeeded, "ticket")} ${action === "assign" ? "assigned" : "resolved"}`);
+      setSelected(new Set());
+      setAgent("");
+      await load();
+    } catch (e) {
+      toast(errorText(e, "Nothing was changed."), true);
+    } finally {
+      setRunning(false);
+    }
   };
 
-  const breachCount = tickets.filter(t => t.is_breached).length;
-  const visibleTickets = slaOnly ? tickets.filter(t => t.is_breached) : tickets;
+  const toggle = (id) => setSelected((p) => { const n = new Set(p); if (!n.delete(id)) n.add(id); return n; });
+  const late = tickets.filter((t) => t.is_breached).length;
+  const shown = lateOnly ? tickets.filter((t) => t.is_breached) : tickets;
+  const all = shown.length > 0 && shown.every((t) => selected.has(t.id));
+  const filtered = search || status || priority || category || lateOnly;
+  const clear = () => { setSearch(""); setParams(board ? { view: "board" } : {}, { replace: true }); };
 
   return (
-    <div style={s.root}>
-      {/* Header */}
-      <div style={s.header}>
-        <div>
-          <h1 style={s.title}>{pageTitle()}</h1>
-          <p style={s.sub}>{tickets.length} ticket{tickets.length !== 1 ? "s" : ""} found</p>
+    <div className="page">
+      <Head title={role === "Employee" ? "My tickets" : role === "IT Support Agent" ? "Assigned to me" : "All tickets"}
+        actions={<>
+          <Segmented label="View" value={board ? "board" : "list"} onChange={(v) => setParam("view", v === "board" ? "board" : "")}
+            options={[{ key: "list", label: "List", icon: List }, { key: "board", label: "Board", icon: Columns3 }]} />
+          {canCreate && <button type="button" className="btn primary" onClick={() => navigate("/tickets/new")}><Plus size={18} />New ticket</button>}
+        </>}>
+        {first ? "Loading" : plural(shown.length, "ticket")}
+      </Head>
+
+      <div className="filters">
+        <div className="with-icon">
+          <Search size={17} />
+          <input className="input" type="search" aria-label="Search tickets" placeholder="Search by title or number" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
-        {canCreate && (
-          <button style={s.btnPrimary} onClick={() => navigate("/tickets/new")}>
-            + New Ticket
-          </button>
-        )}
-      </div>
-
-      {/* SLA breach summary banner */}
-      {breachCount > 0 && (
-        <div style={s.slaBanner} onClick={() => setSlaOnly(v => !v)}>
-          <span>⏰</span>
-          <span>
-            <strong>{breachCount}</strong> ticket{breachCount !== 1 ? "s" : ""} past SLA deadline.
-          </span>
-          <span style={s.slaToggleHint}>{slaOnly ? "Showing breached only — click to show all" : "Click to filter to breached only"}</span>
-        </div>
-      )}
-
-      {/* Filters */}
-      <div style={s.filterRow}>
-        <input
-          style={s.search}
-          placeholder="🔍  Search by title or reference..."
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-        />
-        <select style={s.select} value={filters.status}
-          onChange={e => setFilters(p => ({ ...p, status: e.target.value }))}>
-          <option value="">All statuses</option>
-          {meta.statuses.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
-        </select>
-        <select style={s.select} value={filters.priority}
-          onChange={e => setFilters(p => ({ ...p, priority: e.target.value }))}>
-          <option value="">All priorities</option>
-          {meta.priorities.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
-        </select>
-        <select style={s.select} value={filters.category}
-          onChange={e => setFilters(p => ({ ...p, category: e.target.value }))}>
-          <option value="">All categories</option>
-          {meta.categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-        </select>
-        {(search || filters.status || filters.priority || filters.category || slaOnly) && (
-          <button style={s.clearBtn}
-            onClick={() => { setSearch(""); setFilters({ status:"", priority:"", category:"" }); setSlaOnly(false); }}>
-            Clear
-          </button>
-        )}
-      </div>
-
-      {/* Bulk action bar */}
-      {canBulk && selected.size > 0 && (
-        <div style={s.bulkBar}>
-          <span style={s.bulkCount}>{selected.size} selected</span>
-          <select style={s.bulkSelect} value={bulkAgent} onChange={e => setBulkAgent(e.target.value)}>
-            <option value="">Assign to agent...</option>
-            {meta.agents.map(a => (
-              <option key={a.id} value={a.id}>{a.full_name} ({a.active_tickets} active)</option>
-            ))}
+        {[["status", "Any status", status, meta.statuses], ["priority", "Any priority", priority, meta.priorities], ["category", "Any category", category, meta.categories]].map(([key, any, value, options]) => (
+          <select key={key} className="input" aria-label={key} value={value} onChange={(e) => setParam(key, e.target.value)}>
+            <option value="">{any}</option>
+            {options.map((o) => <option key={o.id}>{o.name}</option>)}
           </select>
-          <button style={s.bulkBtn} disabled={!bulkAgent || bulkRunning} onClick={() => runBulkAction("assign")}>
-            {bulkRunning ? "Working..." : "Assign"}
+        ))}
+        {(late > 0 || lateOnly) && (
+          <button type="button" className={`btn danger${lateOnly ? " solid" : ""}`} aria-pressed={lateOnly} onClick={() => setParam("late", lateOnly ? "" : "1")}>
+            <AlarmClock size={17} />{late} late
           </button>
-          <button style={{ ...s.bulkBtn, background:"rgba(34,197,94,.15)", color:"#22c55e", border:"1px solid rgba(34,197,94,.3)" }}
-            disabled={bulkRunning} onClick={() => runBulkAction("close")}>
-            {bulkRunning ? "Working..." : "✓ Close / Resolve"}
-          </button>
-          <button style={s.bulkClearBtn} onClick={clearSelection}>Clear selection</button>
-        </div>
-      )}
-
-      {/* Bulk action result summary */}
-      {bulkResult && (
-        <div style={bulkResult.failed > 0 ? s.bulkResultWarn : s.bulkResultOk}>
-          <div style={{ fontWeight:700, marginBottom: bulkResult.failed > 0 ? 6 : 0 }}>
-            {bulkResult.succeeded} succeeded{bulkResult.failed > 0 ? `, ${bulkResult.failed} failed` : ""}
-          </div>
-          {bulkResult.failed > 0 && (
-            <div style={{ fontSize:11, lineHeight:1.6 }}>
-              {bulkResult.results.filter(r => !r.success).map(r => {
-                const t = tickets.find(tk => tk.id === r.ticket_id);
-                return <div key={r.ticket_id}>{t?.reference_no || r.ticket_id}: {r.message}</div>;
-              })}
-            </div>
-          )}
-          <button style={s.dismissBtn} onClick={() => setBulkResult(null)}>Dismiss</button>
-        </div>
-      )}
-
-      {/* Table */}
-      <div style={s.tableWrap}>
-        {loading ? (
-          <div style={s.empty}>Loading tickets...</div>
-        ) : visibleTickets.length === 0 ? (
-          <div style={s.empty}>
-            <div style={{ fontSize:32, marginBottom:10 }}>🎫</div>
-            <div style={{ fontWeight:600, color:"var(--c-text)", marginBottom:6 }}>
-              {slaOnly ? "No breached tickets" : "No tickets found"}
-            </div>
-            <div style={{ fontSize:12, color:"#5555aa" }}>
-              {slaOnly
-                ? "Nice — nothing is past its SLA deadline right now."
-                : role === "IT Support Agent"
-                  ? "No tickets are assigned to you yet."
-                  : canCreate
-                    ? "Create your first ticket to get started."
-                    : "No tickets match your filters."}
-            </div>
-          </div>
-        ) : (
-          <table style={s.table}>
-            <thead>
-              <tr>
-                {canBulk && (
-                  <th style={{ ...s.th, width:36 }}>
-                    <input type="checkbox"
-                      checked={visibleTickets.length > 0 && visibleTickets.every(t => selected.has(t.id))}
-                      onChange={() => toggleSelectAll(visibleTickets)}
-                      style={{ accentColor:"#3b82f6", cursor:"pointer" }} />
-                  </th>
-                )}
-                {["Ref", "Title", "Category", "Priority", "Status", "Assigned to", "Created", ""].map(h => (
-                  <th key={h} style={s.th}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visibleTickets.map(t => (
-                <tr key={t.id} style={{ ...s.tr, ...(t.is_breached ? s.trBreached : {}), ...(selected.has(t.id) ? s.trSelected : {}) }}
-                  onClick={() => navigate(`/tickets/${t.id}`)}
-                  onMouseEnter={e => e.currentTarget.style.background = "#1e1e2e"}
-                  onMouseLeave={e => e.currentTarget.style.background = selected.has(t.id) ? "rgba(59,130,246,.06)" : (t.is_breached ? "rgba(239,68,68,.04)" : "transparent")}>
-                  {canBulk && (
-                    <td style={s.td} onClick={e => e.stopPropagation()}>
-                      <input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleSelect(t.id)}
-                        style={{ accentColor:"#3b82f6", cursor:"pointer" }} />
-                    </td>
-                  )}
-                  <td style={s.td}>
-                    <span style={{ fontFamily:"monospace", fontSize:11, color:"#3b82f6", fontWeight:700 }}>
-                      {t.reference_no}
-                    </span>
-                  </td>
-                  <td style={{ ...s.td, maxWidth:220 }}>
-                    <div style={{ display:"flex", alignItems:"center", gap:6 }}>
-                      <div style={{ fontSize:13, fontWeight:500, color:"#e0e0f0",
-                        overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-                        {t.title}
-                      </div>
-                      {t.is_breached && <SlaBadge />}
-                    </div>
-                    <div style={{ fontSize:11, color:"#5555aa", marginTop:2 }}>
-                      by {t.created_by_name}
-                    </div>
-                  </td>
-                  <td style={s.td}><span style={s.catBadge}>{t.category}</span></td>
-                  <td style={s.td}><Badge label={t.priority} colorMap={PRIORITY_COLORS} /></td>
-                  <td style={s.td}><Badge label={t.status}   colorMap={STATUS_COLORS}   /></td>
-                  <td style={s.td}>
-                    <span style={{ fontSize:12, color: t.assigned_to_name ? "#c0c0d0" : "#444466" }}>
-                      {t.assigned_to_name || "Unassigned"}
-                    </span>
-                  </td>
-                  <td style={s.td}>
-                    <span style={{ fontSize:11, color:"#5555aa" }}>
-                      {new Date(t.created_at).toLocaleDateString()}
-                    </span>
-                  </td>
-                  <td style={{ ...s.td }} onClick={e => e.stopPropagation()}>
-                    <div style={{ display:"flex", gap:6 }}>
-                      <button style={s.iconBtn} onClick={() => navigate(`/tickets/${t.id}`)}>✏️</button>
-                      {canDelete(t) && (
-                        <button style={{ ...s.iconBtn, color:"#ef4444" }}
-                          disabled={deleting === t.id}
-                          onClick={() => handleDelete(t.id)}>
-                          🗑️
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         )}
+        {filtered && <button type="button" className="btn quiet" onClick={clear}>Clear</button>}
       </div>
+
+      {error && <div className="note bad" role="alert">{error}<button type="button" className="btn sm push" onClick={load}>Try again</button></div>}
+      {result && (
+        <div className="note bad" role="alert">
+          <div>
+            <strong>{plural(result.failed, "ticket")} couldn't be changed.</strong>
+            {result.results.filter((r) => !r.success).map((r) => <div key={r.ticket_id}>{result.refs[r.ticket_id] || r.ticket_id}: {r.message}</div>)}
+          </div>
+          <button type="button" className="icon-btn push" aria-label="Dismiss" onClick={() => setResult(null)}><X size={16} /></button>
+        </div>
+      )}
+
+      <div className={loading && !first ? "dim" : undefined}>
+        {first ? <section className="panel"><Loading rows={7} label="Loading tickets" /></section>
+          : !shown.length && !error ? (
+            <section className="panel">
+              <Empty icon={TicketIcon} title={filtered ? "No tickets match" : "No tickets yet"}>
+                {filtered ? <button type="button" className="linkish" onClick={clear}>Clear the filters</button>
+                  : canCreate ? <Link to="/tickets/new" className="linkish">Send your first ticket</Link>
+                  : "Tickets show up here once they are assigned to you."}
+              </Empty>
+            </section>
+          ) : board ? <TicketBoard tickets={shown} statuses={meta.statuses} now={now} canMove={staff} onMove={move} />
+          : shown.length > 0 && (
+            <section className="panel table-scroll">
+              <table className="fold">
+                <thead>
+                  <tr>
+                    {staff && <th style={{ width: 44 }}><input type="checkbox" aria-label="Select all tickets" checked={all} onChange={() => setSelected(all ? new Set() : new Set(shown.map((t) => t.id)))} /></th>}
+                    <th>Ticket</th><th>Priority</th><th>Status</th><th>Assigned to</th><th>Deadline</th><th><span className="sr">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {shown.map((t) => (
+                      <motion.tr key={t.id} layout="position" transition={quick} exit={{ opacity: 0 }} className={`pick${selected.has(t.id) ? " sel" : ""}`} onClick={() => navigate(`/tickets/${t.id}`)}>
+                        {staff && <td className="pickbox" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${t.reference_no}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></td>}
+                        <td className="full lead">
+                          <Link className="title clip" to={`/tickets/${t.id}`} title={t.title} onClick={(e) => e.stopPropagation()}>{t.title}</Link>
+                          <span className="small muted"><span className="ref">{t.reference_no}</span> from {t.created_by_name}, {ago(t.created_at)}</span>
+                        </td>
+                        <td><Priority value={t.priority} /></td>
+                        <td><Status value={t.status} /></td>
+                        <td data-l="Assigned to">{t.assigned_to_name || <span className="muted">Nobody yet</span>}</td>
+                        <td data-l="Deadline"><Sla ticket={t} now={now} />{["Resolved", "Closed"].includes(t.status) && <span className="muted">Done</span>}</td>
+                        <td className="act" onClick={(e) => e.stopPropagation()}>
+                          {canDelete(t) && <button type="button" className="icon-btn danger" aria-label={`Delete ${t.reference_no}`} title="Delete" onClick={() => remove(t)}><Trash2 size={17} /></button>}
+                        </td>
+                      </motion.tr>
+                    ))}
+                  </AnimatePresence>
+                </tbody>
+              </table>
+            </section>
+          )}
+      </div>
+
+      <AnimatePresence>
+        {selected.size > 0 && !board && (
+          <motion.div className="bulk" role="region" aria-label="Actions for selected tickets" transition={quick}
+            initial={{ x: "-50%", y: 90, opacity: 0 }} animate={{ x: "-50%", y: 0, opacity: 1 }} exit={{ x: "-50%", y: 90, opacity: 0 }}>
+            <strong>{selected.size} selected</strong>
+            <select className="input" aria-label="Assign to" value={agent} onChange={(e) => setAgent(e.target.value)}>
+              <option value="">Assign to an agent</option>
+              {meta.agents.map((a) => <option key={a.id} value={a.id}>{a.full_name} ({a.active_tickets} active)</option>)}
+            </select>
+            <button type="button" className="btn primary sm" disabled={!agent || running} onClick={() => bulk("assign")}>Assign</button>
+            <button type="button" className="btn sm" disabled={running} onClick={() => bulk("close")}>Mark resolved</button>
+            <button type="button" className="icon-btn" aria-label="Clear selection" onClick={() => setSelected(new Set())}><X size={18} /></button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
-
-const s = {
-  root:       { padding:"28px 32px", maxWidth:1200, margin:"0 auto", fontFamily:"'DM Sans','Segoe UI',sans-serif" },
-  header:     { display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:18 },
-  title:      { fontSize:22, fontWeight:800, color:"#fff", letterSpacing:"-0.02em", marginBottom:3 },
-  sub:        { fontSize:12, color:"#5555aa" },
-  btnPrimary: { background:"linear-gradient(135deg,#3b82f6,#6366f1)", border:"none", borderRadius:9,
-    padding:"10px 18px", color:"#fff", fontSize:13, fontWeight:700, cursor:"pointer" },
-  slaBanner:  { display:"flex", alignItems:"center", gap:10, background:"rgba(239,68,68,.08)",
-    border:"1px solid rgba(239,68,68,.25)", borderRadius:10, padding:"11px 16px", marginBottom:16,
-    cursor:"pointer", color:"#fca5a5", fontSize:13 },
-  slaToggleHint: { marginLeft:"auto", fontSize:11, color:"#ef4444", opacity:0.8 },
-  bulkBar:    { display:"flex", alignItems:"center", gap:10, background:"rgba(59,130,246,.08)",
-    border:"1px solid rgba(59,130,246,.25)", borderRadius:10, padding:"10px 14px", marginBottom:14, flexWrap:"wrap" },
-  bulkCount:  { fontSize:12, fontWeight:700, color:"#93c5fd", marginRight:4 },
-  bulkSelect: { background:"#16161f", border:"1px solid #2a2a3a", borderRadius:8, padding:"7px 10px",
-    color:"#c0c0d0", fontSize:12, outline:"none", fontFamily:"inherit" },
-  bulkBtn:    { background:"rgba(59,130,246,.15)", border:"1px solid rgba(59,130,246,.3)", borderRadius:8,
-    padding:"7px 14px", color:"#93c5fd", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" },
-  bulkClearBtn: { background:"none", border:"none", color:"#5555aa", fontSize:12, cursor:"pointer",
-    marginLeft:"auto", fontFamily:"inherit" },
-  bulkResultOk: { background:"rgba(34,197,94,.1)", border:"1px solid rgba(34,197,94,.25)", borderRadius:8,
-    padding:"10px 14px", color:"#86efac", fontSize:12, marginBottom:14 },
-  bulkResultWarn: { background:"rgba(245,158,11,.1)", border:"1px solid rgba(245,158,11,.25)", borderRadius:8,
-    padding:"10px 14px", color:"#fcd34d", fontSize:12, marginBottom:14 },
-  dismissBtn: { marginTop:8, background:"rgba(255,255,255,0.08)", border:"none", borderRadius:6,
-    padding:"4px 11px", color:"inherit", fontSize:11, cursor:"pointer" },
-  filterRow:  { display:"flex", gap:10, marginBottom:18, flexWrap:"wrap" },
-  search:     { flex:1, minWidth:200, background:"#16161f", border:"1px solid #2a2a3a", borderRadius:9,
-    padding:"9px 14px", color:"#e0e0f0", fontSize:13, outline:"none", fontFamily:"inherit" },
-  select:     { background:"#16161f", border:"1px solid #2a2a3a", borderRadius:9,
-    padding:"9px 12px", color:"#c0c0d0", fontSize:12, outline:"none", fontFamily:"inherit" },
-  clearBtn:   { background:"none", border:"1px solid #2a2a3a", borderRadius:9, padding:"9px 14px",
-    color:"#6666aa", fontSize:12, cursor:"pointer", fontFamily:"inherit" },
-  tableWrap:  { background:"#13131f", border:"1px solid rgba(255,255,255,0.07)", borderRadius:14, overflow:"hidden" },
-  table:      { width:"100%", borderCollapse:"collapse" },
-  th:         { textAlign:"left", fontSize:10, fontWeight:600, color:"#5555aa", textTransform:"uppercase",
-    letterSpacing:".06em", padding:"12px 14px", borderBottom:"1px solid rgba(255,255,255,0.06)" },
-  tr:         { cursor:"pointer", transition:"background .12s" },
-  trBreached: { background:"rgba(239,68,68,.04)" },
-  trSelected: { background:"rgba(59,130,246,.06)" },
-  td:         { padding:"11px 14px", borderBottom:"1px solid rgba(255,255,255,0.04)", verticalAlign:"middle" },
-  catBadge:   { fontSize:11, color:"#8888bb", background:"rgba(255,255,255,0.06)", padding:"2px 8px", borderRadius:6 },
-  iconBtn:    { background:"none", border:"none", cursor:"pointer", fontSize:14, padding:"3px 5px", borderRadius:6, lineHeight:1 },
-  empty:      { padding:"60px 20px", textAlign:"center", color:"#5555aa", fontSize:13 },
-};

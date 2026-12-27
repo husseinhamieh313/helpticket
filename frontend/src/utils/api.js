@@ -17,7 +17,9 @@ api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+    // A 401 from sign-in means a wrong password, not an expired session.
+    const signingIn = original?.url?.startsWith("/auth/login");
+    if (error.response?.status === 401 && !original._retry && !signingIn) {
       original._retry = true;
       try {
         const refreshToken = localStorage.getItem("refreshToken");

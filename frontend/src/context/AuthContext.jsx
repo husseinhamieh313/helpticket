@@ -23,11 +23,14 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { loadUser(); }, [loadUser]);
 
-  const login = async (email, password) => {
+  // onAccepted runs after the password is accepted and before the app opens,
+  // so the sign-in page can finish its animation.
+  const login = async (email, password, onAccepted) => {
     const res = await api.post("/auth/login", { email, password });
     const { accessToken, refreshToken, user } = res.data;
     localStorage.setItem("accessToken", accessToken);
     localStorage.setItem("refreshToken", refreshToken);
+    await onAccepted?.();
     setUser(user);
     return user;
   };

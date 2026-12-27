@@ -1,28 +1,28 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { MotionConfig } from "motion/react";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { NotificationProvider } from "./context/NotificationContext";
-import LoginPage          from "./pages/LoginPage";
-import RegisterPage       from "./pages/RegisterPage";
-import DashboardPage      from "./pages/DashboardPage";
-import TicketListPage     from "./pages/TicketListPage";
-import CreateTicketPage   from "./pages/CreateTicketPage";
-import TicketDetailPage   from "./pages/TicketDetailPage";
-import ManagerDashboard   from "./pages/ManagerDashboard";
-import TicketHistoryPage  from "./pages/TicketHistoryPage";
-import ActivityLogsPage   from "./pages/ActivityLogsPage";
-import KnowledgeBasePage  from "./pages/KnowledgeBasePage";
-import AnalyticsDashboard from "./pages/AnalyticsDashboard";
-import AIChatWidget       from "./components/AIChatWidget";
+import { FeedbackProvider } from "./context/FeedbackContext";
+import { Loading } from "./components/ui";
+import Shell from "./components/Shell";
+import LoginPage from "./pages/LoginPage";
+
+const RegisterPage       = lazy(() => import("./pages/RegisterPage"));
+const DashboardPage      = lazy(() => import("./pages/DashboardPage"));
+const TicketListPage     = lazy(() => import("./pages/TicketListPage"));
+const CreateTicketPage   = lazy(() => import("./pages/CreateTicketPage"));
+const TicketDetailPage   = lazy(() => import("./pages/TicketDetailPage"));
+const ManagerDashboard   = lazy(() => import("./pages/ManagerDashboard"));
+const TicketHistoryPage  = lazy(() => import("./pages/TicketHistoryPage"));
+const ActivityLogsPage   = lazy(() => import("./pages/ActivityLogsPage"));
+const KnowledgeBasePage  = lazy(() => import("./pages/KnowledgeBasePage"));
+const AnalyticsDashboard = lazy(() => import("./pages/AnalyticsDashboard"));
+const NotificationsPage  = lazy(() => import("./pages/NotificationsPage"));
 
 function PrivateRoute({ children, roles }) {
   const { user, loading } = useAuth();
-  if (loading) return (
-    <div style={{ minHeight:"100vh", background:"#0f0f1a", display:"flex",
-      alignItems:"center", justifyContent:"center" }}>
-      <div style={{ color:"#3b82f6", fontSize:14, fontFamily:"sans-serif" }}>Loading...</div>
-    </div>
-  );
+  if (loading) return <Loading />;
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/dashboard" replace />;
   return children;
@@ -31,54 +31,39 @@ function PrivateRoute({ children, roles }) {
 function PublicRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return null;
-  return user ? <Navigate to="/dashboard" replace /> : children;
+  return user ? <Navigate to="/dashboard" replace /> : <Suspense fallback={null}>{children}</Suspense>;
 }
 
-function GlobalWidgets() {
-  const { user } = useAuth();
-  if (!user) return null;
-  return <AIChatWidget />;
-}
+const only = (roles, page) => <PrivateRoute roles={roles}>{page}</PrivateRoute>;
 
 export default function App() {
   return (
-    <AuthProvider>
-      <NotificationProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/"          element={<Navigate to="/login" replace />} />
-            <Route path="/login"     element={<PublicRoute><LoginPage /></PublicRoute>} />
-            <Route path="/register"  element={<PublicRoute><RegisterPage /></PublicRoute>} />
-            <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-            <Route path="/tickets"   element={<PrivateRoute><TicketListPage /></PrivateRoute>} />
-            <Route path="/tickets/new" element={
-              <PrivateRoute roles={["Employee","Admin"]}>
-                <CreateTicketPage />
-              </PrivateRoute>
-            } />
-            <Route path="/tickets/:id" element={<PrivateRoute><TicketDetailPage /></PrivateRoute>} />
-            <Route path="/manager"   element={
-              <PrivateRoute roles={["Manager","Admin"]}>
-                <ManagerDashboard />
-              </PrivateRoute>
-            } />
-            <Route path="/history"   element={
-              <PrivateRoute roles={["Admin","Manager"]}>
-                <TicketHistoryPage />
-              </PrivateRoute>
-            } />
-            <Route path="/activity"  element={
-              <PrivateRoute roles={["IT Support Agent","Admin","Manager"]}>
-                <ActivityLogsPage />
-              </PrivateRoute>
-            } />
-            <Route path="/kb" element={<PrivateRoute><KnowledgeBasePage /></PrivateRoute>} />
-            <Route path="/analytics" element={<PrivateRoute><AnalyticsDashboard /></PrivateRoute>} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
-          <GlobalWidgets />
-        </BrowserRouter>
-      </NotificationProvider>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <FeedbackProvider>
+        <AuthProvider>
+          <NotificationProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route path="/login"    element={<PublicRoute><LoginPage /></PublicRoute>} />
+                <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+                <Route element={<PrivateRoute><Shell /></PrivateRoute>}>
+                  <Route path="/dashboard"     element={<DashboardPage />} />
+                  <Route path="/tickets"       element={<TicketListPage />} />
+                  <Route path="/tickets/new"   element={only(["Employee", "Admin"], <CreateTicketPage />)} />
+                  <Route path="/tickets/:id"   element={<TicketDetailPage />} />
+                  <Route path="/kb"            element={<KnowledgeBasePage />} />
+                  <Route path="/analytics"     element={<AnalyticsDashboard />} />
+                  <Route path="/notifications" element={<NotificationsPage />} />
+                  <Route path="/activity"      element={only(["IT Support Agent", "Admin", "Manager"], <ActivityLogsPage />)} />
+                  <Route path="/history"       element={only(["Admin", "Manager"], <TicketHistoryPage />)} />
+                  <Route path="/manager"       element={only(["Manager", "Admin"], <ManagerDashboard />)} />
+                </Route>
+                <Route path="*" element={<Navigate to="/login" replace />} />
+              </Routes>
+            </BrowserRouter>
+          </NotificationProvider>
+        </AuthProvider>
+      </FeedbackProvider>
+    </MotionConfig>
   );
 }

@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import api from "../utils/api";
+import { useAuth } from "./AuthContext";
 
 const NotificationContext = createContext(null);
 
 export function NotificationProvider({ children }) {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount,   setUnreadCount]   = useState(0);
-  const [loading,       setLoading]       = useState(false);
   const pollRef = useRef(null);
 
   const fetchNotifications = useCallback(async () => {
@@ -20,15 +21,14 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  // Poll every 15 seconds
+  // Poll every 15 seconds while someone is signed in
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) return;
+    if (!user) { setNotifications([]); setUnreadCount(0); return; }
 
     fetchNotifications();
     pollRef.current = setInterval(fetchNotifications, 15000);
     return () => clearInterval(pollRef.current);
-  }, [fetchNotifications]);
+  }, [fetchNotifications, user]);
 
   const markAsRead = useCallback(async (id) => {
     try {
@@ -63,7 +63,6 @@ export function NotificationProvider({ children }) {
     <NotificationContext.Provider value={{
       notifications,
       unreadCount,
-      loading,
       fetchNotifications,
       markAsRead,
       markAllAsRead,
