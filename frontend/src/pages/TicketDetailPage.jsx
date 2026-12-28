@@ -5,7 +5,7 @@ import { ArrowLeft, CircleAlert, LockKeyhole, Pencil, Star, Trash2 } from "lucid
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
-import { ago, day, errorText, isActive, isStaffLead, minutes, plural, stamp, useNow } from "../lib/format";
+import { ago, day, dueDay, errorText, isActive, isStaffLead, minutes, plural, stamp, useNow } from "../lib/format";
 import { actionOf, Change, totalMinutes } from "../lib/history";
 import { EASE, quick } from "../lib/motion";
 import { Avatar, Empty, Field, Loading, Priority, Sla, Status, Tabs } from "../components/ui";
@@ -14,7 +14,7 @@ import Ticket from "../components/Ticket";
 
 const formOf = (t) => ({
   title: t.title, description: t.description, category_id: String(t.category_id), priority_id: String(t.priority_id),
-  status_id: String(t.status_id), assigned_to: t.assigned_to_id || "", due_date: t.due_date ? t.due_date.split("T")[0] : "", note: "",
+  status_id: String(t.status_id), assigned_to: t.assigned_to_id || "", due_date: dueDay(t.due_date), note: "",
 });
 
 export default function TicketDetailPage() {
@@ -298,7 +298,7 @@ export default function TicketDetailPage() {
                 {isActive(ticket) && ticket.sla_deadline && <div><dt>Deadline</dt><dd><Sla ticket={ticket} now={now} /><span className="small muted">{stamp(ticket.sla_deadline)}</span></dd></div>}
                 <div><dt>Assigned to</dt><dd>{ticket.assigned_to_name ? <span className="row"><Avatar name={ticket.assigned_to_name} />{ticket.assigned_to_name}</span> : "Nobody yet"}</dd></div>
                 <div><dt>Category</dt><dd>{ticket.category}</dd></div>
-                {ticket.due_date && <div><dt>Due date</dt><dd>{day(ticket.due_date)}</dd></div>}
+                {ticket.due_date && <div><dt>Due date</dt><dd>{day(`${dueDay(ticket.due_date)}T00:00:00`)}</dd></div>}
                 {ticket.resolved_at && <div><dt>Resolved</dt><dd>{stamp(ticket.resolved_at)}</dd></div>}
                 {logged > 0 && !employee && <div><dt>Time spent</dt><dd>{minutes(logged)}</dd></div>}
               </dl>

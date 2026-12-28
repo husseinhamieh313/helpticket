@@ -33,6 +33,18 @@ export function ago(value) {
 export const day = (v) => new Date(v).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 export const stamp = (v) => new Date(v).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
+/**
+ * A due date's calendar day as YYYY-MM-DD, for date inputs.
+ * New ones are stored as midnight UTC; ones from the old database as midnight local time.
+ */
+export function dueDay(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (d.toISOString().endsWith("T00:00:00.000Z")) return d.toISOString().slice(0, 10);
+  const two = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 /** Re-renders on a timer, so countdowns stay true while the page is open. */
 export function useNow(every = 30000) {
   const [now, setNow] = useState(Date.now());
