@@ -9,10 +9,9 @@ router.use(verifyToken);
 router.get("/", async (req, res) => {
   try {
     const [notifications] = await db.query(
-      `SELECT * FROM notifications
+      `SELECT TOP 100 * FROM notifications
        WHERE user_id = ?
-       ORDER BY created_at DESC
-       LIMIT 100`,
+       ORDER BY created_at DESC`,
       [req.user.id]
     );
     return res.json({ success: true, notifications });

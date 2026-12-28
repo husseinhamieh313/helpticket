@@ -83,7 +83,7 @@ router.post("/", upload.array("files", 10), async (req, res) => {
     // Log to ticket history
     await db.query(
       `INSERT INTO ticket_history (id, ticket_id, actor_id, action, new_value)
-       VALUES (UUID(), ?, ?, 'ATTACHMENT_ADDED', ?)`,
+       VALUES (NEWID(), ?, ?, 'ATTACHMENT_ADDED', ?)`,
       [ticketId, req.user.id, req.files.map(f => f.originalname).join(", ")]
     );
 

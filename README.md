@@ -1,6 +1,6 @@
 # IT Help Desk & Ticketing Management System
 
-Full Stack — React + Node.js + MySQL (XAMPP)
+Full Stack — React + Node.js + Microsoft SQL Server (managed in SSMS)
 
 ---
 
@@ -9,11 +9,12 @@ Full Stack — React + Node.js + MySQL (XAMPP)
 ```
 helpdesk/
 ├── backend/               # Node.js + Express API
-│   ├── config/db.js       # MySQL connection pool
+│   ├── config/db.js       # SQL Server connection pool
 │   ├── middleware/auth.js # JWT verify + RBAC
 │   ├── routes/auth.js     # Register, Login, Logout, /me
 │   ├── server.js          # Entry point
-│   ├── .env               # Environment variables
+│   ├── scripts/copy-from-xampp.js # One-time copy of the old MySQL data
+│   ├── .env.example       # Copy to .env
 │   └── package.json
 │
 ├── frontend/              # React + Vite
@@ -28,22 +29,22 @@ helpdesk/
 │   ├── .env
 │   └── package.json
 │
-└── helpdesk_schema.sql    # MySQL schema (import into XAMPP)
+└── helpdesk_schema.sql    # SQL Server schema (run in SSMS)
 ```
 
 ---
 
-## Step 1 — Import the Database (XAMPP)
+## Step 1 — Create the database in SSMS
 
-1. Start **Apache** and **MySQL** in XAMPP Control Panel
-2. Open **phpMyAdmin**: http://localhost/phpmyadmin
-3. Click **Import** tab
-4. Choose `helpdesk_schema.sql`
-5. Click **Go**
+You need [SQL Server](https://www.microsoft.com/sql-server/sql-server-downloads) (the free Express or Developer edition is fine) as well as SSMS. SSMS is only the tool that manages it.
 
-> ✅ This creates the `helpdesk_db` database with all 13 tables + seed data.
+1. Open SSMS. Note the **Server name** in the Connect window, for example `localhost\SQLEXPRESS`, then connect
+2. **File > Open > File**, choose `helpdesk_schema.sql`
+3. Press **F5**
 
-Demo accounts (all use password: `Admin@1234`):
+This creates the `helpdesk_db` database with its 16 tables and starter data. Running it again changes nothing.
+
+Demo accounts (all use the password `Hussein123`, which the login page fills in for you):
 | Email | Role |
 |---|---|
 | admin@helpdesk.com | Admin |
@@ -51,18 +52,43 @@ Demo accounts (all use password: `Admin@1234`):
 | employee@helpdesk.com | Employee |
 | manager@helpdesk.com | Manager |
 
-> ⚠️ The seed password hashes are placeholders. Run `node scripts/hash-passwords.js` or update them via the register endpoint.
+> ⚠️ These accounts are for local use. Change or remove them before the app goes online.
 
 ---
 
 ## Step 2 — Setup Backend
 
+Use 64-bit Node.js 22 or later.
+
 ```bash
 cd backend
 npm install
-# Edit .env if your XAMPP MySQL password is not empty
+copy .env.example .env
+```
+
+In `.env`, set `DB_SERVER` to the server name from SSMS. If you already have a `.env`, keep it, remove the old `DB_HOST`, `DB_PORT`, `DB_USER` and `DB_PASSWORD` lines, and add `DB_SERVER`.
+
+```bash
 npm run dev
 ```
+
+The terminal shows `Connected to helpdesk_db` when the database is reachable.
+
+### Bring over your XAMPP data (optional, once)
+
+Start **MySQL** in XAMPP, then in `backend` run:
+
+```bash
+npm run copy-from-xampp
+```
+
+It copies people, tickets, comments, history, work logs, ratings, notifications and articles. XAMPP is only read. People keep their passwords, and ticket numbers carry on from the last one. If SQL Server already holds tickets, articles or added accounts, it stops; add `-- --replace` to overwrite them.
+
+### If it cannot connect
+
+- **Server not found:** `DB_SERVER` must match the server name in SSMS, and the SQL Server service must be running.
+- **Driver not found:** install [ODBC Driver 18 for SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server).
+- **Using a SQL Server login instead of Windows:** set `DB_AUTH=sql`, `DB_USER` and `DB_PASSWORD`. The server must allow SQL Server logins (mixed mode) and have TCP/IP turned on in SQL Server Configuration Manager.
 
 Backend runs on: http://localhost:5000
 
@@ -96,11 +122,9 @@ Frontend runs on: http://localhost:5173
 ### backend/.env
 ```
 PORT=5000
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=          # Leave empty for default XAMPP
+DB_SERVER=localhost\SQLEXPRESS   # Server name from SSMS
 DB_NAME=helpdesk_db
+DB_AUTH=windows                  # or sql, with DB_USER and DB_PASSWORD
 JWT_SECRET=change_this_in_production
 JWT_EXPIRES_IN=1d
 JWT_REFRESH_SECRET=change_refresh_secret
@@ -126,7 +150,7 @@ VITE_API_URL=http://localhost:5000/api
 | Backend | Node.js, Express 4 |
 | Auth | JWT (access + refresh token rotation) |
 | Password | bcryptjs (salt rounds: 10) |
-| Database | MySQL via mysql2/promise |
+| Database | Microsoft SQL Server via mssql |
 | Validation | express-validator |
 
 ---

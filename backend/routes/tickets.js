@@ -14,27 +14,27 @@ router.use(verifyToken);
 const BREACH_SELECT = `
   CASE
     WHEN s.name NOT IN ('Open','In Progress','Pending') THEN 0
-    WHEN t.due_date IS NOT NULL THEN (t.due_date < NOW())
-    ELSE (DATE_ADD(t.created_at, INTERVAL p.sla_hours HOUR) < NOW())
+    WHEN COALESCE(t.due_date, DATEADD(HOUR, p.sla_hours, t.created_at)) < SYSUTCDATETIME() THEN 1
+    ELSE 0
   END AS is_breached`;
 
 const BREACH_DEADLINE_SELECT = `
   CASE
     WHEN t.due_date IS NOT NULL THEN t.due_date
-    ELSE DATE_ADD(t.created_at, INTERVAL p.sla_hours HOUR)
+    ELSE DATEADD(HOUR, p.sla_hours, t.created_at)
   END AS sla_deadline`;
 
 // ─── SHARED SQL: satisfaction rating aggregates ──────────────
 // Average + count of all ratings on a ticket (everyone who rated it, averaged).
 const RATING_AGG_SELECT = `
-  (SELECT ROUND(AVG(tr.rating), 1) FROM ticket_ratings tr WHERE tr.ticket_id = t.id) AS avg_rating,
+  (SELECT CAST(AVG(CAST(tr.rating AS DECIMAL(3,1))) AS DECIMAL(3,1)) FROM ticket_ratings tr WHERE tr.ticket_id = t.id) AS avg_rating,
   (SELECT COUNT(*) FROM ticket_ratings tr WHERE tr.ticket_id = t.id) AS rating_count`;
 
 // ─── HELPER: insert a ticket_history row ─────────────────────
 async function logHistory(ticketId, actorId, action, fieldName, oldVal, newVal, note) {
   await db.query(
     `INSERT INTO ticket_history (id, ticket_id, actor_id, action, field_name, old_value, new_value, note)
-     VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (NEWID(), ?, ?, ?, ?, ?, ?, ?)`,
     [ticketId, actorId, action, fieldName || null, oldVal || null, newVal || null, note || null]
   );
 }
@@ -70,7 +70,7 @@ async function getNotifyTargets(ticketId, actorId) {
 // ─── HELPER: create notification rows for a set of target users ──
 async function notifyUsers(userIds, ticketId, type, message) {
   if (!userIds || userIds.length === 0) return;
-  const values = userIds.map(() => `(UUID(), ?, ?, ?, ?, 0, NOW())`).join(", ");
+  const values = userIds.map(() => `(NEWID(), ?, ?, ?, ?, 0, SYSUTCDATETIME())`).join(", ");
   const params = [];
   for (const userId of userIds) {
     params.push(userId, ticketId, type, message);
@@ -153,9 +153,9 @@ router.get("/sla/breaches", async (req, res) => {
       LEFT JOIN users assignee ON t.assigned_to = assignee.id
       WHERE s.name IN ('Open','In Progress','Pending')
         AND (
-          (t.due_date IS NOT NULL AND t.due_date < NOW())
+          (t.due_date IS NOT NULL AND t.due_date < SYSUTCDATETIME())
           OR
-          (t.due_date IS NULL AND DATE_ADD(t.created_at, INTERVAL p.sla_hours HOUR) < NOW())
+          (t.due_date IS NULL AND DATEADD(HOUR, p.sla_hours, t.created_at) < SYSUTCDATETIME())
         )`;
     const params = [];
 
@@ -231,8 +231,8 @@ router.get("/history/all",
         WHERE 1=1`;
       const params = [];
       if (ticket_id) { query += " AND th.ticket_id = ?"; params.push(ticket_id); }
-      query += " ORDER BY th.created_at DESC LIMIT ? OFFSET ?";
-      params.push(Number(limit), Number(offset));
+      query += " ORDER BY th.created_at DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+      params.push(Number(offset), Number(limit));
 
       const [history] = await db.query(query, params);
       return res.json({ success: true, history });
@@ -254,7 +254,7 @@ router.get("/worklogs/all", async (req, res) => {
     }
 
     let query = `
-      SELECT wl.*, u.full_name AS user_name, r.name AS user_role,
+      SELECT TOP 500 wl.*, u.full_name AS user_name, r.name AS user_role,
              t.title AS ticket_title, t.reference_no, t.id AS ticket_id
       FROM work_logs wl
       JOIN users   u ON wl.user_id   = u.id
@@ -269,7 +269,7 @@ router.get("/worklogs/all", async (req, res) => {
       params.push(req.user.id);
     }
 
-    query += " ORDER BY wl.logged_at DESC LIMIT 500";
+    query += " ORDER BY wl.logged_at DESC";
     const [logs] = await db.query(query, params);
     return res.json({ success: true, logs });
   } catch (err) {
@@ -405,7 +405,7 @@ router.post("/",
 
       await db.query(
         `INSERT INTO activity_logs (id, user_id, ticket_id, action, new_value)
-         VALUES (UUID(), ?, ?, 'TICKET_CREATED', ?)`,
+         VALUES (NEWID(), ?, ?, 'TICKET_CREATED', ?)`,
         [req.user.id, id, JSON.stringify({ title, category_id, priority_id })]);
 
       const [rows] = await db.query(
@@ -491,7 +491,7 @@ router.put("/:id", async (req, res) => {
           `[${ticket.reference_no}] Status changed from ${ticket.status_name} to ${newStatusName} by ${req.user.full_name}`);
       }
       fields.push("status_id = ?"); vals.push(status_id);
-      if (newStatusName === "Resolved") { fields.push("resolved_at = NOW()"); }
+      if (newStatusName === "Resolved") { fields.push("resolved_at = SYSUTCDATETIME()"); }
       else { fields.push("resolved_at = NULL"); }
     }
 
@@ -531,7 +531,7 @@ router.put("/:id", async (req, res) => {
       if (newAssignee) {
         await db.query(
           `INSERT INTO ticket_assignments (id, ticket_id, assigned_to, assigned_by, assigned_at, note)
-           VALUES (UUID(), ?, ?, ?, NOW(), ?)`,
+           VALUES (NEWID(), ?, ?, ?, SYSUTCDATETIME(), ?)`,
           [req.params.id, newAssignee, req.user.id, req.body.note || null]);
 
         const [uRows] = await db.query("SELECT full_name FROM users WHERE id = ?", [newAssignee]);
@@ -548,7 +548,7 @@ router.put("/:id", async (req, res) => {
         const [curStatus] = await db.query(
           "SELECT name FROM statuses s JOIN tickets t ON t.status_id=s.id WHERE t.id=?", [req.params.id]);
         if (curStatus[0]?.name === "Open") {
-          fields.push("status_id = (SELECT id FROM statuses WHERE name='In Progress' LIMIT 1)");
+          fields.push("status_id = (SELECT id FROM statuses WHERE name='In Progress')");
           await logHistory(req.params.id, req.user.id, "STATUS_CHANGED", "status", "Open", "In Progress", "Auto-changed on assignment");
         }
       } else {
@@ -567,7 +567,7 @@ router.put("/:id", async (req, res) => {
 
     await db.query(
       `INSERT INTO activity_logs (id, user_id, ticket_id, action, new_value)
-       VALUES (UUID(), ?, ?, 'TICKET_UPDATED', ?)`,
+       VALUES (NEWID(), ?, ?, 'TICKET_UPDATED', ?)`,
       [req.user.id, req.params.id, JSON.stringify(req.body)]);
 
     const [updated] = await db.query(
@@ -614,7 +614,7 @@ router.delete("/:id", async (req, res) => {
     await db.query("DELETE FROM tickets WHERE id = ?", [req.params.id]);
     await db.query(
       `INSERT INTO activity_logs (id, user_id, action, new_value)
-       VALUES (UUID(), ?, 'TICKET_DELETED', ?)`,
+       VALUES (NEWID(), ?, 'TICKET_DELETED', ?)`,
       [req.user.id, JSON.stringify({ ticket_id: req.params.id })]);
 
     return res.json({ success: true, message: "Ticket deleted" });
@@ -808,13 +808,24 @@ router.post("/:id/rating",
 
       const { rating, comment } = req.body;
 
-      await db.query(
-        `INSERT INTO ticket_ratings (id, ticket_id, user_id, rating, comment)
-         VALUES (UUID(), ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), updated_at = NOW()`,
-        [req.params.id, req.user.id, rating, comment || null]
-      );
-
+      // The lock stops two quick submits from both trying to insert
+      await db.transaction(async (query) => {
+        const [mine] = await query(
+          `SELECT id FROM ticket_ratings WITH (UPDLOCK, HOLDLOCK) WHERE ticket_id = ? AND user_id = ?`,
+          [req.params.id, req.user.id]
+        );
+        if (mine.length > 0) {
+          await query(
+            `UPDATE ticket_ratings SET rating = ?, comment = ?, updated_at = SYSUTCDATETIME() WHERE id = ?`,
+            [rating, comment || null, mine[0].id]
+          );
+        } else {
+          await query(
+            `INSERT INTO ticket_ratings (ticket_id, user_id, rating, comment) VALUES (?, ?, ?, ?)`,
+            [req.params.id, req.user.id, rating, comment || null]
+          );
+        }
+      });
       await logHistory(req.params.id, req.user.id, "RATING_SUBMITTED", "rating", null, String(rating), comment || null);
 
       const [saved] = await db.query(
@@ -952,7 +963,7 @@ router.post("/bulk",
 
           await db.query(
             `INSERT INTO ticket_assignments (id, ticket_id, assigned_to, assigned_by, assigned_at, note)
-             VALUES (UUID(), ?, ?, ?, NOW(), ?)`,
+             VALUES (NEWID(), ?, ?, ?, SYSUTCDATETIME(), ?)`,
             [ticketId, assigned_to, req.user.id, note || "Bulk assignment"]
           );
 
@@ -968,7 +979,7 @@ router.post("/bulk",
 
           if (ticket.status_name === "Open") {
             await db.query(
-              "UPDATE tickets SET status_id = (SELECT id FROM statuses WHERE name = 'In Progress' LIMIT 1) WHERE id = ?",
+              "UPDATE tickets SET status_id = (SELECT id FROM statuses WHERE name = 'In Progress') WHERE id = ?",
               [ticketId]
             );
             await logHistory(ticketId, req.user.id, "STATUS_CHANGED", "status", "Open", "In Progress", "Auto-changed on bulk assignment");
@@ -984,7 +995,7 @@ router.post("/bulk",
           }
 
           await db.query(
-            "UPDATE tickets SET status_id = (SELECT id FROM statuses WHERE name = 'Resolved' LIMIT 1), resolved_at = NOW() WHERE id = ?",
+            "UPDATE tickets SET status_id = (SELECT id FROM statuses WHERE name = 'Resolved'), resolved_at = SYSUTCDATETIME() WHERE id = ?",
             [ticketId]
           );
           await logHistory(ticketId, req.user.id, "STATUS_CHANGED", "status", ticket.status_name, "Resolved", note || "Bulk close");
@@ -1005,7 +1016,7 @@ router.post("/bulk",
 
     await db.query(
       `INSERT INTO activity_logs (id, user_id, action, new_value)
-       VALUES (UUID(), ?, 'BULK_ACTION', ?)`,
+       VALUES (NEWID(), ?, 'BULK_ACTION', ?)`,
       [req.user.id, JSON.stringify({ action, ticket_count: ids.length, succeeded, failed })]
     );
 

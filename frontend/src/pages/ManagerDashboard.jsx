@@ -44,7 +44,6 @@ export default function ManagerDashboard() {
 
   const agents = data?.workload || [];
   const waiting = data?.unassigned || [];
-  // MySQL sums arrive as strings, so every count goes through Number.
   const most = Math.max(1, ...agents.map((a) => Number(a.active_count) || 0));
 
   return (

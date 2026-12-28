@@ -117,7 +117,7 @@ router.post(
 
       await db.query(
         `INSERT INTO activity_logs (id, user_id, action, new_value)
-         VALUES (UUID(), ?, 'KB_ARTICLE_CREATED', ?)`,
+         VALUES (NEWID(), ?, 'KB_ARTICLE_CREATED', ?)`,
         [req.user.id, JSON.stringify({ article_id: id, title })]
       );
 
@@ -183,7 +183,7 @@ router.put(
 
       await db.query(
         `INSERT INTO activity_logs (id, user_id, action, new_value)
-         VALUES (UUID(), ?, 'KB_ARTICLE_UPDATED', ?)`,
+         VALUES (NEWID(), ?, 'KB_ARTICLE_UPDATED', ?)`,
         [req.user.id, JSON.stringify({ article_id: req.params.id, ...req.body })]
       );
 
@@ -217,7 +217,7 @@ router.delete("/:id", authorizeRoles("Admin", "IT Support Agent"), async (req, r
 
     await db.query(
       `INSERT INTO activity_logs (id, user_id, action, new_value)
-       VALUES (UUID(), ?, 'KB_ARTICLE_DELETED', ?)`,
+       VALUES (NEWID(), ?, 'KB_ARTICLE_DELETED', ?)`,
       [req.user.id, JSON.stringify({ article_id: req.params.id, title: rows[0].title })]
     );
 

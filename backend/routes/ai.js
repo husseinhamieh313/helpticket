@@ -21,7 +21,7 @@ Rules:
 // Build a compact text summary of the employee's own tickets for context
 async function buildTicketContext(userId) {
   const [tickets] = await db.query(
-    `SELECT t.id, t.reference_no, t.title, t.description, t.created_at, t.due_date, t.resolved_at,
+    `SELECT TOP 25 t.id, t.reference_no, t.title, t.description, t.created_at, t.due_date, t.resolved_at,
             c.name AS category, p.name AS priority, s.name AS status,
             assignee.full_name AS assigned_to_name
      FROM tickets t
@@ -30,8 +30,7 @@ async function buildTicketContext(userId) {
      JOIN statuses   s ON t.status_id   = s.id
      LEFT JOIN users assignee ON t.assigned_to = assignee.id
      WHERE t.created_by = ?
-     ORDER BY t.created_at DESC
-     LIMIT 25`,
+     ORDER BY t.created_at DESC`,
     [userId]
   );
 

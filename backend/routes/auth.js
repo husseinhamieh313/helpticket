@@ -71,7 +71,7 @@ router.post(
 
       await db.query(
         `INSERT INTO activity_logs (id, user_id, action, new_value)
-         VALUES (UUID(), ?, 'USER_REGISTERED', ?)`,
+         VALUES (NEWID(), ?, 'USER_REGISTERED', ?)`,
         [id, JSON.stringify({ email, full_name })]
       );
 
@@ -151,14 +151,14 @@ router.post(
 
       // Update last login
       await db.query(
-        `UPDATE users SET last_login = NOW() WHERE id = ?`,
+        `UPDATE users SET last_login = SYSUTCDATETIME() WHERE id = ?`,
         [user.id]
       );
 
       // Log activity
       await db.query(
         `INSERT INTO activity_logs (id, user_id, action, ip_address)
-         VALUES (UUID(), ?, 'USER_LOGIN', ?)`,
+         VALUES (NEWID(), ?, 'USER_LOGIN', ?)`,
         [user.id, req.ip || "unknown"]
       );
 
@@ -198,7 +198,7 @@ router.post("/refresh", async (req, res) => {
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
     const [tokens] = await db.query(
-      `SELECT * FROM refresh_tokens WHERE token = ? AND expires_at > NOW()`,
+      `SELECT * FROM refresh_tokens WHERE token = ? AND expires_at > SYSUTCDATETIME()`,
       [refreshToken]
     );
 

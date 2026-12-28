@@ -81,7 +81,7 @@ router.post(
 
       await db.query(
         `INSERT INTO activity_logs (id, user_id, action, new_value)
-         VALUES (UUID(), ?, 'USER_CREATED_BY_ADMIN', ?)`,
+         VALUES (NEWID(), ?, 'USER_CREATED_BY_ADMIN', ?)`,
         [req.user.id, JSON.stringify({ created_user_id: id, email, full_name, role_id })]
       );
 
@@ -126,7 +126,7 @@ router.put("/:id/freeze", async (req, res) => {
 
     await db.query(
       `INSERT INTO activity_logs (id, user_id, action, new_value)
-       VALUES (UUID(), ?, ?, ?)`,
+       VALUES (NEWID(), ?, ?, ?)`,
       [
         req.user.id,
         is_active ? "USER_UNFROZEN" : "USER_FROZEN",
@@ -179,7 +179,7 @@ router.delete("/:id", async (req, res) => {
 
     await db.query(
       `INSERT INTO activity_logs (id, user_id, action, new_value)
-       VALUES (UUID(), ?, 'USER_DELETED', ?)`,
+       VALUES (NEWID(), ?, 'USER_DELETED', ?)`,
       [req.user.id, JSON.stringify({ target_user_id: req.params.id, target_name: rows[0].full_name })]
     );
 
