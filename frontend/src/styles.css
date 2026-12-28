@@ -240,7 +240,7 @@ input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--link); c
 .desk-flat img { width: min(15%, 170px); }
 .flat .desk-labels { position: relative; display: flex; flex-wrap: wrap; gap: 8px; padding: 170px 30px 0; }
 .flat .desk-label { position: static; opacity: 1; }
-.hero { height: clamp(430px, 56vh, 560px); border-radius: 32px; }
+.hero { height: clamp(470px, 58vh, 580px); border-radius: 32px; }
 .hero-text { position: absolute; left: 34px; right: 34px; top: 30px; display: flex; align-items: flex-start; gap: 20px; pointer-events: none; }
 .hero-text > * { pointer-events: auto; }
 .hero-text p { margin-top: 9px; font-size: 17.5px; color: var(--text); }

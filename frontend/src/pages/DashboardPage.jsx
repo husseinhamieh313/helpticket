@@ -53,7 +53,7 @@ export default function DashboardPage() {
 
   return (
     <div className="page">
-      <Desk className="hero" top={small ? 150 : 96} stations={stations} to={(s) => `/tickets?category=${encodeURIComponent(s.name)}`}>
+      <Desk className="hero" top={small ? 150 : 122} stations={stations} to={(s) => `/tickets?category=${encodeURIComponent(s.name)}`}>
         <div className="hero-text">
           <div>
             <h1>{hello}</h1>
