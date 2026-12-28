@@ -13,12 +13,12 @@ import AIChatWidget from "./AIChatWidget";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 
-export const Logo = ({ size = 28 }) => (
+/** A pass with its two bites. */
+export const Logo = ({ size = 32 }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-    <g transform="rotate(-12 16 16)">
-      <path d="M4 7h14.5a2.5 2.5 0 0 0 5 0H28a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4.5a2.5 2.5 0 0 0-5 0H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="var(--paper)" />
-      <path d="M21 11.5v9" stroke="var(--paper-ink)" strokeWidth="1.6" strokeDasharray="1.8 1.9" />
-      <path d="M6.5 12.5h9M6.5 16h9M6.5 19.5h5" stroke="var(--paper-ink)" strokeWidth="1.9" strokeLinecap="round" />
+    <g transform="rotate(-10 16 16)">
+      <path d="M5 6h13a3 3 0 0 0 6 0h3a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3h-3a3 3 0 0 0-6 0H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="var(--k-printer)" />
+      <path d="M6.8 16.2l3.6 3.6 6.4-7" stroke="var(--ink)" strokeWidth="2.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
     </g>
   </svg>
 );
@@ -36,7 +36,7 @@ export function navFor(role) {
 }
 
 function useTheme() {
-  const [theme, setTheme] = useState(document.documentElement.dataset.theme || "dark");
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme || "light");
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
     const apply = () => {
@@ -87,7 +87,7 @@ export default function Shell() {
     <div className="shell">
       <div className="mobile-bar">
         <button type="button" className="icon-btn" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={21} /></button>
-        <Link to="/dashboard" className="brand"><Logo size={24} />HelpDesk</Link>
+        <Link to="/dashboard" className="brand"><Logo size={28} />HelpDesk</Link>
         <button type="button" className="icon-btn push" aria-label="Search" onClick={() => setPalette(true)}><Search size={19} /></button>
         <button type="button" className="icon-btn" data-bell aria-expanded={bell} aria-label={`Notifications, ${unreadCount} unread`} onClick={() => setBell((b) => !b)}>
           {bellIcon}{unreadCount > 0 && <span className="count" style={{ position: "absolute", top: 1, right: 0, height: 17, minWidth: 17, fontSize: 11, padding: "0 4px" }}>{unreadCount}</span>}

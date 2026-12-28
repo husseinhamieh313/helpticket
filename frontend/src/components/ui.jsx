@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
 import { slaState } from "../lib/format";
+import { stillOf } from "../lib/kinds";
 import { spring } from "../lib/motion";
 
 /** Status is shape plus colour: the ring fills as the ticket moves along. */
@@ -83,8 +84,9 @@ export function Head({ title, children, actions }) {
   );
 }
 
-export const Empty = ({ icon: Icon, title, children }) => (
+export const Empty = ({ icon: Icon, thing, title, children }) => (
   <div className="empty">
+    {thing && <img src={stillOf(thing)} alt="" />}
     {Icon && <Icon size={30} strokeWidth={1.6} />}
     <h3>{title}</h3>
     {children && <div>{children}</div>}

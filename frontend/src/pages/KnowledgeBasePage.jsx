@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowLeft, BookOpen, Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { day, errorText, plural, useDebounced } from "../lib/format";
 import { quick } from "../lib/motion";
+import { Thing } from "../components/Desk";
 import { Empty, Field, Head, Loading } from "../components/ui";
 
 const EMPTY = { title: "", body: "", category_id: "", is_published: true };
@@ -125,9 +126,10 @@ export default function KnowledgeBasePage() {
           </div>
         )}
       </div>
+      <Thing category={open.category_name} size={148} />
       <Head title={open.title}>{metaOf(open)}</Head>
       {(open.category_name || stateOf(open)) && <div className="row">{open.category_name && <span className="chip">{open.category_name}</span>}{canManage && stateOf(open) && <span className="chip">{stateOf(open)}</span>}</div>}
-      <p className="reading pre">{open.body}</p>
+      <p className="reading panel pad pre">{open.body}</p>
     </motion.article>
   );
 
@@ -140,7 +142,7 @@ export default function KnowledgeBasePage() {
         <select className="input" aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">Any category</option>{categories.map((c) => <option key={c.id}>{c.name}</option>)}</select>
       </div>
       {!articles ? <section className="panel"><Loading /></section> : !articles.length ? (
-        <section className="panel"><Empty icon={BookOpen} title={search || category ? "No articles match" : "No articles yet"}>
+        <section className="panel"><Empty thing="Software" title={search || category ? "No articles match" : "No articles yet"}>
           {search || category ? "Try fewer words or another category." : canManage && <button type="button" className="linkish" onClick={() => edit(null)}>Write the first one</button>}
         </Empty></section>
       ) : (
@@ -148,6 +150,7 @@ export default function KnowledgeBasePage() {
           {articles.map((a) => (
             <li key={a.id}>
               <button type="button" className="panel article" onClick={() => setOpenId(a.id)}>
+                <Thing category={a.category_name} className="cover" />
                 <h3>{a.title}</h3>
                 <p>{a.body}</p>
                 <span className="row wrap small muted" style={{ marginTop: "auto", paddingTop: 6 }}>{a.category_name && <span className="chip">{a.category_name}</span>}{canManage && stateOf(a) && <span className="chip">{stateOf(a)}</span>}<span className="push">{plural(a.view_count || 0, "view")}</span></span>

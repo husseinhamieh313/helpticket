@@ -1,38 +1,24 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { motion } from "motion/react";
-import { tear } from "../lib/motion";
+import { kindOf } from "../lib/kinds";
+import { Thing } from "./Desk";
 
-/** Bars derived from the text, so the same ticket always prints the same code. */
-function Barcode({ text }) {
-  const bars = useMemo(() => {
-    let seed = 7, x = 0;
-    const out = [];
-    for (let i = 0; x < 200; i++) {
-      seed = (seed * 31 + text.charCodeAt(i % text.length) + i) % 9973;
-      const w = 1.5 + (seed % 4) * 1.4;
-      if (i % 2 === 0) out.push([x, Math.min(w, 200 - x)]);
-      x += w;
-    }
-    return out;
-  }, [text]);
+/** A ticket as a pass, in the colour of its problem. Wide passes unfold and drop their object in. */
+export default function Ticket({ dir = "v", category, stub, children }) {
+  const wide = dir === "h";
   return (
-    <svg className="barcode" viewBox="0 0 200 34" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
-      {bars.map(([x, w]) => <rect key={x} x={x} width={w} height="34" />)}
-    </svg>
-  );
-}
-
-/** The paper ticket. `torn` takes the stub off along the perforation. */
-export default function Ticket({ dir = "v", code, stub, torn = false, children }) {
-  return (
-    <div className={`ticket ${dir}`}>
+    <div className={`ticket ${dir}`} data-kind={kindOf(category)}>
       <div className="body">{children}</div>
-      <motion.div className="stub" variants={tear} initial={false} animate={torn ? "torn" : "whole"}>
-        <div className="stack">
-          {stub}
-          <Barcode text={code || "HELPDESK"} />
-        </div>
+      <motion.div className="stub" style={{ transformOrigin: "0 50%" }} initial={wide ? { rotateY: -88 } : false} animate={{ rotateY: 0 }}
+        transition={{ type: "spring", stiffness: 190, damping: 17, delay: 0.08 }}>
+        {stub}
       </motion.div>
+      {wide && (
+        <motion.div className="thing" initial={{ y: -90, opacity: 0, rotate: -14 }} animate={{ y: 0, opacity: 1, rotate: 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 15, delay: 0.28 }}>
+          <Thing category={category} className="bare" />
+        </motion.div>
+      )}
     </div>
   );
 }

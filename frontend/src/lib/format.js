@@ -55,6 +55,18 @@ export function useNow(every = 30000) {
   return now;
 }
 
+export function useMedia(query) {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const read = () => setOn(m.matches);
+    read();
+    m.addEventListener("change", read);
+    return () => m.removeEventListener("change", read);
+  }, [query]);
+  return on;
+}
+
 export function useDebounced(value, wait = 220) {
   const [v, setV] = useState(value);
   useEffect(() => {

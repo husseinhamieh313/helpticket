@@ -145,7 +145,8 @@ VITE_API_URL=http://localhost:5000/api
 |-------|-----------|
 | Frontend | React 18, Vite, React Router v6 |
 | Motion | Motion for React, respects the reduced-motion setting |
-| Icons and type | Lucide, Archivo |
+| 3D desk | three.js, loaded only on the sign-in pages and dashboard |
+| Icons and type | Lucide, Gabarito, Onest |
 | HTTP Client | Axios (with interceptors) |
 | Backend | Node.js, Express 4 |
 | Auth | JWT (access + refresh token rotation) |

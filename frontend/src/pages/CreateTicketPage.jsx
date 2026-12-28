@@ -1,24 +1,25 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { AppWindow, CircleAlert, CircleHelp, KeyRound, Laptop, Mail, Wifi } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../utils/api";
 import { errorText } from "../lib/format";
 import { print } from "../lib/motion";
 import { Field, Head, Priority } from "../components/ui";
+import { Thing } from "../components/Desk";
+import { kindOf, stillOf } from "../lib/kinds";
 import Ticket from "../components/Ticket";
 
-const ICONS = { Hardware: Laptop, Software: AppWindow, Network: Wifi, Email: Mail, "Access Request": KeyRound };
 const EMPTY = { title: "", description: "", category_id: "", priority_id: "", due_date: "" };
 
-function Choices({ label, error, options, value, onChange, render }) {
+function Choices({ label, error, options, value, onChange, render, pictures }) {
   return (
     <div className="field">
       <span className="label">{label}</span>
-      <div className="choices" role="radiogroup" aria-label={label}>
+      <div className={pictures ? "kinds" : "choices"} role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.id} type="button" className="choice" role="radio" aria-checked={value === String(o.id)} onClick={() => onChange(String(o.id))}>{render(o)}</button>
+          <button key={o.id} type="button" className={pictures ? "kind" : "choice"} data-kind={pictures && kindOf(o.name)} role="radio" aria-checked={value === String(o.id)} onClick={() => onChange(String(o.id))}>{render(o)}</button>
         ))}
       </div>
       {error && <span className="err">{error}</span>}
@@ -50,7 +51,7 @@ export default function CreateTicketPage() {
     const errs = {};
     if (!form.title.trim()) errs.title = "Say what the problem is in a few words.";
     if (!form.description.trim()) errs.description = "Describe what happens, so an agent can start.";
-    if (!form.category_id) errs.category_id = "Pick a category.";
+    if (!form.category_id) errs.category_id = "Pick what it is about.";
     if (!form.priority_id) errs.priority_id = "Pick a priority.";
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setLoading(true);
@@ -80,8 +81,9 @@ export default function CreateTicketPage() {
             <div className="slot" />
             <div className="feed">
               <motion.div {...print}>
-                <Ticket code={sent.reference_no || sent.id} stub={<div className="row"><span className="ref">{sent.reference_no}</span><span className="push"><Priority value={sent.priority} /></span></div>}>
-                  <div className="stack" style={{ paddingTop: 12 }}>
+                <Ticket category={sent.category} stub={<div className="row"><span className="ref">{sent.reference_no}</span><span className="push"><Priority value={sent.priority} /></span></div>}>
+                  <div className="stack" style={{ paddingTop: 6 }}>
+                    <Thing category={sent.category} />
                     <div className="big">{sent.title}</div>
                     <div className="soft">{sent.category}, from {user.full_name}</div>
                   </div>
@@ -99,32 +101,33 @@ export default function CreateTicketPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 1080 }}>
+    <div className="page" style={{ maxWidth: 1180 }}>
       <Head title="New ticket">Tell us what's wrong and we'll get it to the right person.</Head>
       <div className="compose">
-        <form onSubmit={submit} className="stack" style={{ gap: 24 }} noValidate>
+        <form onSubmit={submit} className="panel pad stack" style={{ gap: 26 }} noValidate>
           {errors.global && <div className="note bad" role="alert"><CircleAlert size={17} />{errors.global}</div>}
+          <Choices pictures label="What is it about?" error={errors.category_id} options={meta.categories} value={form.category_id} onChange={(v) => change("category_id", v)}
+            render={(c) => <><img src={stillOf(c.name)} alt="" />{c.name}</>} />
           <Field label="What's the problem?" error={errors.title}>
             <input className="input" placeholder="Outlook stopped syncing my mail" value={form.title} onChange={(e) => change("title", e.target.value)} />
           </Field>
           <Field label="What happens, and since when?" error={errors.description} hint="Name the device or app, and copy any error message word for word.">
             <textarea className="input" rows={6} value={form.description} onChange={(e) => change("description", e.target.value)} />
           </Field>
-          <Choices label="Category" error={errors.category_id} options={meta.categories} value={form.category_id} onChange={(v) => change("category_id", v)}
-            render={(c) => { const Icon = ICONS[c.name] || CircleHelp; return <><Icon size={18} />{c.name}</>; }} />
           <Choices label="Priority" error={errors.priority_id} options={meta.priorities} value={form.priority_id} onChange={(v) => change("priority_id", v)}
             render={(p) => <Priority value={p.name} />} />
           <Field label="Needed by (optional)">
             <input type="date" className="input" style={{ maxWidth: 220 }} value={form.due_date} onChange={(e) => change("due_date", e.target.value)} />
           </Field>
-          <div><button type="submit" className="btn primary" disabled={loading}>{loading ? "Sending" : "Send ticket"}</button></div>
+          <div><button type="submit" className="btn primary big" disabled={loading}>{loading ? "Sending" : "Send ticket"}</button></div>
         </form>
 
         <aside>
           <div className="preview" aria-hidden="true">
-            <Ticket code={form.title || "NEW"} stub={<div className="row">{priority ? <Priority value={priority.name} /> : <span className="soft">Priority</span>}</div>}>
+            <Ticket category={category?.name || "Other"} stub={<div className="row">{priority ? <Priority value={priority.name} /> : <span className="soft">Priority</span>}</div>}>
               <div className="stack">
-                <div className={`big${form.title ? "" : " soft"}`} style={{ fontSize: 25 }}>{form.title || "Your problem, in a few words"}</div>
+                <Thing key={category?.name} category={category?.name || "Other"} className="glyph-pop" />
+                <div className={`big${form.title ? "" : " soft"}`}>{form.title || "Your problem, in a few words"}</div>
                 <div className="soft">{category ? `${category.name}, from` : "From"} {user.full_name}</div>
               </div>
             </Ticket>

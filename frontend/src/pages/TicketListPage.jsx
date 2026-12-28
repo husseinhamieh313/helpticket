@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { AlarmClock, Columns3, List, Plus, Search, Ticket as TicketIcon, Trash2, X } from "lucide-react";
+import { AlarmClock, Columns3, List, Plus, Search, Trash2, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, errorText, plural, useDebounced, useNow } from "../lib/format";
 import { quick } from "../lib/motion";
 import { Empty, Head, Loading, Priority, Segmented, Sla, Status } from "../components/ui";
+import { Thing } from "../components/Desk";
 import TicketBoard from "../components/TicketBoard";
 
 const NO_META = { categories: [], priorities: [], statuses: [], agents: [] };
@@ -160,7 +161,7 @@ export default function TicketListPage() {
         {first ? <section className="panel"><Loading rows={7} label="Loading tickets" /></section>
           : !shown.length && !error ? (
             <section className="panel">
-              <Empty icon={TicketIcon} title={filtered ? "No tickets match" : "No tickets yet"}>
+              <Empty thing={filtered ? "Other" : "Email"} title={filtered ? "No tickets match" : "No tickets yet"}>
                 {filtered ? <button type="button" className="linkish" onClick={clear}>Clear the filters</button>
                   : canCreate ? <Link to="/tickets/new" className="linkish">Send your first ticket</Link>
                   : "Tickets show up here once they are assigned to you."}
@@ -181,13 +182,14 @@ export default function TicketListPage() {
                     {shown.map((t) => (
                       <motion.tr key={t.id} layout="position" transition={quick} exit={{ opacity: 0 }} className={`pick${selected.has(t.id) ? " sel" : ""}`} onClick={() => navigate(`/tickets/${t.id}`)}>
                         {staff && <td className="pickbox" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${t.reference_no}`} checked={selected.has(t.id)} onChange={() => toggle(t.id)} /></td>}
-                        <td className="full lead">
-                          <Link className="title clip" to={`/tickets/${t.id}`} title={t.title} onClick={(e) => e.stopPropagation()}>{t.title}</Link>
-                          <span className="small muted"><span className="ref">{t.reference_no}</span> from {t.created_by_name}, {ago(t.created_at)}</span>
-                        </td>
+                        <td className="full lead"><div>
+                          <Thing category={t.category} />
+                          <div><Link className="title clip" to={`/tickets/${t.id}`} title={t.title} onClick={(e) => e.stopPropagation()}>{t.title}</Link>
+                          <span className="small muted"><span className="ref">{t.reference_no}</span> from {t.created_by_name}, {ago(t.created_at)}</span></div>
+                        </div></td>
                         <td><Priority value={t.priority} /></td>
                         <td><Status value={t.status} /></td>
-                        <td data-l="Assigned to">{t.assigned_to_name || <span className="muted">Nobody yet</span>}</td>
+                        <td data-l="Assigned to" style={{ whiteSpace: "nowrap" }}>{t.assigned_to_name || <span className="muted">Nobody yet</span>}</td>
                         <td data-l="Deadline"><Sla ticket={t} now={now} />{["Resolved", "Closed"].includes(t.status) && <span className="muted">Done</span>}</td>
                         <td className="act" onClick={(e) => e.stopPropagation()}>
                           {canDelete(t) && <button type="button" className="icon-btn danger" aria-label={`Delete ${t.reference_no}`} title="Delete" onClick={() => remove(t)}><Trash2 size={17} /></button>}

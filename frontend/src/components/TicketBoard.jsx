@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { STATUSES } from "../lib/format";
 import { spring } from "../lib/motion";
+import { Thing } from "./Desk";
 import { Avatar, Priority, Sla, StatusGlyph } from "./ui";
 
 /** Tickets in status columns. Staff drag a card to change its status; on touch
@@ -35,6 +36,7 @@ export default function TicketBoard({ tickets, statuses, now, canMove, onMove })
                   <div className={`card${drag === t.id ? " dragging" : ""}`} draggable={canMove}
                     onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.reference_no); setDrag(t.id); }}
                     onDragEnd={() => { setDrag(null); setOver(null); }} onClick={() => navigate(`/tickets/${t.id}`)}>
+                    <Thing category={t.category} className="cover" />
                     <Link to={`/tickets/${t.id}`} draggable={false} onClick={(e) => e.stopPropagation()}>{t.title}</Link>
                     <Sla ticket={t} now={now} />
                     <div className="row small"><Priority value={t.priority} /><span className="push" title={t.assigned_to_name || "Nobody assigned"}>{t.assigned_to_name && <Avatar name={t.assigned_to_name} />}</span></div>

@@ -145,19 +145,19 @@ export default function TicketDetailPage() {
 
       {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
 
-      <Ticket dir="h" code={ticket.reference_no || ticket.id} stub={
+      <div className="pass-top"><Ticket dir="h" category={ticket.category} stub={
         <div style={{ display: "grid", gap: 6 }}><span className="ref">{ticket.reference_no}</span><Priority value={ticket.priority} /></div>
       }>
         <h1 className="big">{ticket.title}</h1>
         <p className="soft" style={{ marginTop: 10 }}>From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
         <AnimatePresence>
           {["Resolved", "Closed"].includes(ticket.status) && (
-            <motion.div key={ticket.status} className="stamp" initial={{ scale: 2.1, opacity: 0 }} animate={{ scale: 1, opacity: 0.86 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.5, 0, 0.9, 0.4], delay: 0.15 }}>
+            <motion.div key={ticket.status} className="stamp" initial={{ scale: 2.1, opacity: 0 }} animate={{ scale: 1, opacity: 0.9 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.5, 0, 0.9, 0.4], delay: 0.45 }}>
               {ticket.status}
             </motion.div>
           )}
         </AnimatePresence>
-      </Ticket>
+      </Ticket></div>
 
       <div className="detail">
         <div className="stack" style={{ gap: 20 }}>
@@ -170,7 +170,7 @@ export default function TicketDetailPage() {
             ) : (
               <>
                 <h2 style={{ marginBottom: 8 }}>What happened</h2>
-                <p className="pre" style={{ maxWidth: "72ch" }}>{ticket.description}</p>
+                <p className="pre" style={{ maxWidth: "68ch", fontSize: 17 }}>{ticket.description}</p>
                 {editing && <p className="small muted" style={{ marginTop: 12 }}>The title and description are fixed once a ticket is assigned.</p>}
               </>
             )}
@@ -306,7 +306,7 @@ export default function TicketDetailPage() {
           </form>
           {ticket.status === "Resolved" && (
             <button type="button" className="btn block" onClick={() => setRating(true)}>
-              {myRating ? <>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} stroke="var(--paper)" fill={n <= myRating.rating ? "var(--paper)" : "none"} style={{ marginRight: -4 }} />)}<span style={{ marginLeft: 4 }}>Change rating</span></> : <><Star size={16} />Rate this ticket</>}
+              {myRating ? <>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={16} stroke="var(--star)" fill={n <= myRating.rating ? "var(--star)" : "none"} style={{ marginRight: -4 }} />)}<span style={{ marginLeft: 4 }}>Change rating</span></> : <><Star size={16} />Rate this ticket</>}
             </button>
           )}
           {employee && assigned && isActive(ticket) && <p className="small muted" style={{ padding: "0 4px" }}>{ticket.assigned_to_name} is working on this, so the details are locked. You can still reply.</p>}

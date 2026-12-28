@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CircleCheckBig, Plus, Star, Ticket as TicketIcon } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../utils/api";
-import { ago, isActive, plural, useNow } from "../lib/format";
-import { Count, Empty, Head, Loading, Sla, Status } from "../components/ui";
+import { ago, isActive, plural, useMedia, useNow } from "../lib/format";
+import { Count, Empty, Loading, Sla, Status } from "../components/ui";
+import Desk, { Thing } from "../components/Desk";
 import Flow from "../components/Flow";
+
+// The seeded categories, so the desk can start rising before the first answer arrives.
+const BASE = ["Hardware", "Software", "Network", "Email", "Access Request", "Other"];
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -20,6 +24,19 @@ export default function DashboardPage() {
     api.get("/tickets/ratings/summary").then((r) => setRating(r.data)).catch(() => {});
   }, []);
 
+  // One column per category. Its height is its share of the busiest category's active tickets.
+  const small = useMedia("(max-width: 720px)");
+  const stations = useMemo(() => {
+    const act = (tickets || []).filter(isActive);
+    const names = [...new Set([...BASE, ...act.map((t) => t.category || "Other")])].slice(0, 8);
+    const rows = names.map((name) => {
+      const mine = act.filter((t) => (t.category || "Other") === name);
+      return { name, n: mine.length, late: mine.filter((t) => t.is_breached).length };
+    });
+    const most = Math.max(1, ...rows.map((r) => r.n));
+    return rows.map((r) => ({ ...r, height: +((r.n / most) * 2.4).toFixed(2) }));
+  }, [tickets]);
+
   const canCreate = ["Employee", "Admin"].includes(user.role);
   const hour = new Date().getHours();
   const { active, late, due } = useMemo(() => {
@@ -31,34 +48,36 @@ export default function DashboardPage() {
     };
   }, [tickets]);
 
+  const first = user.full_name?.split(" ")[0];
+  const hello = `Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${first}`;
+
   return (
     <div className="page">
-      <Head title={`Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}, ${user.full_name?.split(" ")[0]}`}
-        actions={canCreate && <button type="button" className="btn primary" onClick={() => navigate("/tickets/new")}><Plus size={18} />New ticket</button>}>
-        {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-      </Head>
+      <Desk className="hero" top={small ? 150 : 96} stations={stations} to={(s) => `/tickets?category=${encodeURIComponent(s.name)}`}>
+        <div className="hero-text">
+          <div>
+            <h1>{hello}</h1>
+            {tickets && (
+              <p>
+                {active ? <>{plural(active, "active ticket")}. </> : "Nothing is waiting. "}
+                {late > 0 && <Link to="/tickets?late=1">{late} {late === 1 ? "is" : "are"} late</Link>}
+              </p>
+            )}
+          </div>
+          {canCreate && <button type="button" className="btn primary big push" onClick={() => navigate("/tickets/new")}><Plus size={20} />New ticket</button>}
+        </div>
+      </Desk>
       {error && <div className="note bad" role="alert">Your tickets didn't load. Check the connection and refresh the page.</div>}
 
       {!tickets ? <section className="panel"><Loading rows={4} label="Loading your tickets" /></section> : (
         <>
-          <section className="panel flow-top" aria-label="Ticket summary">
-            <div>
-              <div className="row" style={{ alignItems: "baseline", marginBottom: 18 }}>
-                <span className="figure"><Count value={active} /></span>
-                <span className="muted">active out of {plural(tickets.length, "ticket")}</span>
+          <section className="panel pad pulse" aria-label="Tickets by status">
+            <div><Flow tickets={tickets} /></div>
+            <div className="rate">
+              <div className="figure sm row" style={{ gap: 8 }}>
+                {rating.average != null ? <><Count value={rating.average} format={(n) => n.toFixed(1)} /><Star size={34} fill="var(--star)" stroke="var(--star)" /></> : "None"}
               </div>
-              <Flow tickets={tickets} />
-            </div>
-            <div>
-              <div className="figure sm" style={late ? { color: "var(--danger)" } : undefined}><Count value={late} /></div>
-              <p className="muted" style={{ margin: "8px 0 12px" }}>past the deadline</p>
-              {late > 0 && <Link className="linkish small" to="/tickets?late=1">See late tickets</Link>}
-            </div>
-            <div>
-              <div className="figure sm row" style={{ gap: 7 }}>
-                {rating.average != null ? <><Count value={rating.average} format={(n) => n.toFixed(1)} /><Star size={22} fill="var(--paper)" stroke="var(--paper)" /></> : "None"}
-              </div>
-              <p className="muted" style={{ marginTop: 8 }}>{rating.count ? `average of ${plural(rating.count, "rating")}` : "ratings so far"}</p>
+              <p className="muted">{rating.count ? `from ${plural(rating.count, "rating")}` : "ratings so far"}</p>
             </div>
           </section>
 
@@ -69,6 +88,7 @@ export default function DashboardPage() {
                 {due.map((t) => (
                   <li key={t.id}>
                     <Link className="go" to={`/tickets/${t.id}`}>
+                      <Thing category={t.category} />
                       <span style={{ minWidth: 0 }}>
                         <span className="clip title" style={{ display: "block" }}>{t.title}</span>
                         <span className="small muted">{t.assigned_to_name ? `With ${t.assigned_to_name}` : "Nobody assigned yet"}</span>
@@ -78,7 +98,7 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
-              {!due.length && <Empty icon={CircleCheckBig} title="Nothing is waiting">Every ticket is resolved or closed.</Empty>}
+              {!due.length && <Empty thing="Other" title="Nothing is waiting">Every ticket is resolved or closed.</Empty>}
             </section>
 
             <section className="panel recent" style={{ overflow: "hidden" }}>
@@ -87,6 +107,7 @@ export default function DashboardPage() {
                 {tickets.slice(0, 6).map((t) => (
                   <li key={t.id}>
                     <Link className="go" to={`/tickets/${t.id}`}>
+                      <Thing category={t.category} />
                       <span style={{ minWidth: 0 }}>
                         <span className="clip title" style={{ display: "block" }}>{t.title}</span>
                         <span className="small muted">{t.created_by_name}, {ago(t.created_at)}</span>
@@ -96,7 +117,7 @@ export default function DashboardPage() {
                   </li>
                 ))}
               </ul>
-              {!tickets.length && <Empty icon={TicketIcon} title="No tickets yet">{canCreate && <Link className="linkish" to="/tickets/new">Send your first ticket</Link>}</Empty>}
+              {!tickets.length && <Empty thing="Email" title="No tickets yet">{canCreate && <Link className="linkish" to="/tickets/new">Send your first ticket</Link>}</Empty>}
             </section>
           </div>
         </>

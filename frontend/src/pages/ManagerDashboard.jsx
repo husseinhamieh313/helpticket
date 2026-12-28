@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleCheckBig, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, errorText, plural } from "../lib/format";
 import { quick } from "../lib/motion";
 import { Avatar, Empty, Head, Loading, Priority, Segmented } from "../components/ui";
+import { Thing } from "../components/Desk";
 import ManageUsersPanel from "../components/ManageUsersPanel";
 
 const loadOf = (n) => (n === 0 ? ["Free", ""] : n <= 3 ? ["Has room", ""] : n <= 6 ? ["Busy", "busy"] : ["Overloaded", "full"]);
@@ -67,6 +68,7 @@ export default function ManagerDashboard() {
                       return (
                         <motion.div key={t.id} layout="position" transition={quick} exit={{ opacity: 0, x: -40, transition: { duration: 0.18 } }} className="stack" style={{ gap: 10 }}>
                           <div className="row" style={{ alignItems: "start" }}>
+                            <Thing category={t.category} />
                             <div style={{ minWidth: 0 }}>
                               <Link to={`/tickets/${t.id}`} className="title">{t.title}</Link>
                               <div className="small muted">{t.category}, from {t.created_by_name}, {ago(t.created_at)}</div>
@@ -86,7 +88,7 @@ export default function ManagerDashboard() {
                     })}
                   </AnimatePresence>
                 </div>
-                {!waiting.length && <Empty icon={CircleCheckBig} title="Every ticket has an agent">New tickets show up here first.</Empty>}
+                {!waiting.length && <Empty thing="Other" title="Every ticket has an agent">New tickets show up here first.</Empty>}
               </section>
 
               <section className="panel">
