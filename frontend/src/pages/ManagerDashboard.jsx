@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Users } from "lucide-react";
+import { CircleCheck, Users } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, errorText, plural } from "../lib/format";
 import { quick } from "../lib/motion";
-import { Avatar, Empty, Head, Loading, Priority, Segmented } from "../components/ui";
-import { Thing } from "../components/Desk";
+import { Avatar, Empty, Head, Loading, Priority, Segmented, Thing } from "../components/ui";
 import ManageUsersPanel from "../components/ManageUsersPanel";
 
 const loadOf = (n) => (n === 0 ? ["Free", ""] : n <= 3 ? ["Has room", ""] : n <= 6 ? ["Busy", "busy"] : ["Overloaded", "full"]);
@@ -88,7 +87,7 @@ export default function ManagerDashboard() {
                     })}
                   </AnimatePresence>
                 </div>
-                {!waiting.length && <Empty thing="Other" title="Every ticket has an agent">New tickets show up here first.</Empty>}
+                {!waiting.length && <Empty icon={CircleCheck} title="Every ticket has an agent">New tickets show up here first.</Empty>}
               </section>
 
               <section className="panel">

@@ -6,12 +6,11 @@ import { errorText, isStaffLead, minutes, PRIORITIES } from "../lib/format";
 import { Count, Head, Loading } from "../components/ui";
 import Bars from "../components/Bars";
 import Flow from "../components/Flow";
-import { KIND_COLOR, kindOf } from "../lib/kinds";
 import LineChart from "../components/LineChart";
 
 const DAYS = 14;
 const sameDay = (value, d) => value && new Date(value).toDateString() === d.toDateString();
-const SERIES = [{ key: "New", color: "var(--s-open)" }, { key: "Resolved", color: "var(--s-resolved)" }];
+const SERIES = [{ key: "New", color: "var(--series-1)" }, { key: "Resolved", color: "var(--series-2)" }];
 
 export default function AnalyticsDashboard() {
   const { user } = useAuth();
@@ -40,7 +39,7 @@ export default function AnalyticsDashboard() {
       return { label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }), New: count((t) => sameDay(t.created_at, d)), Resolved: count((t) => sameDay(t.resolved_at, d)) };
     });
     const byCategory = Object.entries(tickets.reduce((acc, t) => ({ ...acc, [t.category]: (acc[t.category] || 0) + 1 }), {}))
-      .map(([name, value]) => ({ name, value, color: KIND_COLOR[kindOf(name)] })).sort((a, b) => b.value - a.value);
+      .map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
     const fixTime = PRIORITIES.map((name) => {
       const times = tickets.filter((t) => t.priority === name && t.resolved_at).map((t) => (new Date(t.resolved_at) - new Date(t.created_at)) / 60000);
       return { name, value: times.length ? times.reduce((a, b) => a + b, 0) / times.length : null };

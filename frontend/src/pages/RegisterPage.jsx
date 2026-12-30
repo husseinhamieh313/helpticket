@@ -4,10 +4,9 @@ import { motion } from "motion/react";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { errorText } from "../lib/format";
-import { print } from "../lib/motion";
+import { quick } from "../lib/motion";
 import { Field } from "../components/ui";
 import Door from "../components/Door";
-import Ticket from "../components/Ticket";
 
 const DEPARTMENTS = ["IT", "Finance", "HR", "Operations", "Marketing", "Sales", "Engineering", "Other"];
 const LEVELS = [
@@ -24,7 +23,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const stage = useRef(null);
+  const dial = useRef(null);
 
   const change = (e) => { setForm((p) => ({ ...p, [e.target.name]: e.target.value })); setError(""); };
   const score = strengthOf(form.password);
@@ -48,6 +47,7 @@ export default function RegisterPage() {
     try {
       await register({ full_name, email, password, department });
       setDone(true);
+      dial.current?.wind(8);
     } catch (err) {
       setError(errorText(err, "The account wasn't created. Try again."));
       setLoading(false);
@@ -55,25 +55,15 @@ export default function RegisterPage() {
   };
 
   return (
-    <Door title={done ? "You're in." : "Join the desk."} stage={stage}>
+    <Door dial={dial}>
       {done ? (
-        <div className="done" role="status" style={{ paddingTop: 0 }}>
-          <p>Your account is ready. Taking you to sign in.</p>
-          <div className="printer" style={{ maxWidth: 340 }}>
-            <div className="slot" />
-            <div className="feed">
-              <motion.div {...print}>
-                <Ticket category="Access" stub={<strong>{form.department || "Staff"}</strong>}>
-                  <div className="big" style={{ paddingTop: 12 }}>{form.full_name}</div>
-                  <p className="soft" style={{ marginTop: 10, overflowWrap: "anywhere" }}>{form.email}</p>
-                </Ticket>
-              </motion.div>
-            </div>
-          </div>
-        </div>
+        <motion.div className="done" role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={quick}>
+          <h1>You're in, {form.full_name.split(" ")[0]}</h1>
+          <p className="muted">Your account is ready. Taking you to sign in.</p>
+        </motion.div>
       ) : (
         <>
-          <h2>Create your account</h2>
+          <h1>Create your account</h1>
           {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
           <form onSubmit={submit} noValidate>
             <div className="pair">

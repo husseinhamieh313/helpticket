@@ -17,7 +17,7 @@ const ROLES = [
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const stage = useRef(null);
+  const dial = useRef(null);
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,7 @@ export default function LoginPage() {
   const role = ROLES.find((r) => r.email === form.email.toLowerCase().trim());
 
   const change = (e) => { setForm((p) => ({ ...p, [e.target.name]: e.target.value })); setError(""); };
-  const useDemo = (r) => { setForm({ email: r.email, password: DEMO_PASSWORD }); setError(""); stage.current?.wave(ROLES.indexOf(r)); };
+  const useDemo = (r) => { setForm({ email: r.email, password: DEMO_PASSWORD }); setError(""); dial.current?.wind(3); };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,23 +36,23 @@ export default function LoginPage() {
     setError("");
     try {
       await login(form.email, form.password, () => {
-        // Accepted: fly into the laptop on the desk, then let them in.
+        // Accepted: move in on the dial, then let them in.
         setState("entering");
-        return stage.current?.enter();
+        return dial.current?.enter();
       });
       navigate("/dashboard");
     } catch (err) {
       setError(errorText(err, "That email and password don't match."));
       setLoading(false);
       setState("refused");
-      stage.current?.refuse();
+      dial.current?.refuse();
       setTimeout(() => setState(""), 450);
     }
   };
 
   return (
-    <Door title="What broke today?" stage={stage} state={state}>
-      <h2>Sign in</h2>
+    <Door dial={dial} state={state}>
+      <h1>Sign in</h1>
       {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
       <form onSubmit={submit} noValidate>
         <Field label="Email address">

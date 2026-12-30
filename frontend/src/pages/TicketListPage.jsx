@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { AlarmClock, Columns3, List, Plus, Search, Trash2, X } from "lucide-react";
+import { AlarmClock, Columns3, Inbox, List, Search, SearchX, Trash2, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, errorText, plural, useDebounced, useNow } from "../lib/format";
 import { quick } from "../lib/motion";
-import { Empty, Head, Loading, Priority, Segmented, Sla, Status } from "../components/ui";
-import { Thing } from "../components/Desk";
+import { Empty, Head, Loading, Priority, Segmented, Sla, Status, Thing } from "../components/ui";
 import TicketBoard from "../components/TicketBoard";
 
 const NO_META = { categories: [], priorities: [], statuses: [], agents: [] };
@@ -122,7 +121,6 @@ export default function TicketListPage() {
         actions={<>
           <Segmented label="View" value={board ? "board" : "list"} onChange={(v) => setParam("view", v === "board" ? "board" : "")}
             options={[{ key: "list", label: "List", icon: List }, { key: "board", label: "Board", icon: Columns3 }]} />
-          {canCreate && <button type="button" className="btn primary" onClick={() => navigate("/tickets/new")}><Plus size={18} />New ticket</button>}
         </>}>
         {first ? "Loading" : plural(shown.length, "ticket")}
       </Head>
@@ -161,7 +159,7 @@ export default function TicketListPage() {
         {first ? <section className="panel"><Loading rows={7} label="Loading tickets" /></section>
           : !shown.length && !error ? (
             <section className="panel">
-              <Empty thing={filtered ? "Other" : "Email"} title={filtered ? "No tickets match" : "No tickets yet"}>
+              <Empty icon={filtered ? SearchX : Inbox} title={filtered ? "No tickets match" : "No tickets yet"}>
                 {filtered ? <button type="button" className="linkish" onClick={clear}>Clear the filters</button>
                   : canCreate ? <Link to="/tickets/new" className="linkish">Send your first ticket</Link>
                   : "Tickets show up here once they are assigned to you."}

@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
 import { slaState } from "../lib/format";
-import { stillOf } from "../lib/kinds";
-import { spring } from "../lib/motion";
+import { iconOf } from "../lib/kinds";
+import { EASE, spring } from "../lib/motion";
 
 /** Status is shape plus colour: the ring fills as the ticket moves along. */
 export function StatusGlyph({ status, size = 15 }) {
@@ -63,7 +63,7 @@ export function Count({ value, format = (n) => Math.round(n) }) {
   useEffect(() => {
     if (still) { last.current = value; ref.current.textContent = format(value); return; }
     const run = animate(last.current, value, {
-      duration: 0.7, ease: [0.16, 1, 0.3, 1],
+      duration: 0.7, ease: EASE,
       onUpdate: (n) => { last.current = n; if (ref.current) ref.current.textContent = format(n); },
     });
     return () => run.stop();
@@ -84,9 +84,14 @@ export function Head({ title, children, actions }) {
   );
 }
 
-export const Empty = ({ icon: Icon, thing, title, children }) => (
+/** The icon of a ticket's category. */
+export function Thing({ category, className = "" }) {
+  const Icon = iconOf(category);
+  return <span className={`thing ${className}`} title={category || undefined}><Icon size={19} strokeWidth={1.7} aria-hidden="true" /></span>;
+}
+
+export const Empty = ({ icon: Icon, title, children }) => (
   <div className="empty">
-    {thing && <img src={stillOf(thing)} alt="" />}
     {Icon && <Icon size={30} strokeWidth={1.6} />}
     <h3>{title}</h3>
     {children && <div>{children}</div>}

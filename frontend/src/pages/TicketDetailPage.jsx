@@ -5,12 +5,12 @@ import { ArrowLeft, CircleAlert, LockKeyhole, Pencil, Star, Trash2 } from "lucid
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
-import { ago, day, dueDay, errorText, isActive, isStaffLead, minutes, plural, stamp, useNow } from "../lib/format";
+import { ago, day, dueDay, errorText, isActive, isStaffLead, minutes, plural, slaState, stamp, useNow } from "../lib/format";
 import { actionOf, Change, totalMinutes } from "../lib/history";
 import { EASE, quick } from "../lib/motion";
-import { Avatar, Empty, Field, Loading, Priority, Sla, Status, Tabs } from "../components/ui";
+import { Avatar, Empty, Field, Loading, Priority, Sla, Status, Tabs, Thing } from "../components/ui";
 import RatingModal from "../components/RatingModal";
-import Ticket from "../components/Ticket";
+import Gauge from "../components/Gauge";
 
 const formOf = (t) => ({
   title: t.title, description: t.description, category_id: String(t.category_id), priority_id: String(t.priority_id),
@@ -117,6 +117,8 @@ export default function TicketDetailPage() {
     toast("Thanks for the rating");
   };
 
+  const sla = slaState(ticket, now);
+  const short = sla?.text.split(" ").slice(0, 2).filter((w) => !/late|left/.test(w)).join(" ");
   const tabs = [
     { key: "comments", label: "Conversation", count: comments.length },
     ...(!employee ? [{ key: "work", label: "Work logs", count: workLogs.length }] : []),
@@ -145,19 +147,15 @@ export default function TicketDetailPage() {
 
       {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
 
-      <div className="pass-top"><Ticket dir="h" category={ticket.category} stub={
-        <div style={{ display: "grid", gap: 6 }}><span className="ref">{ticket.reference_no}</span><Priority value={ticket.priority} /></div>
-      }>
-        <h1 className="big">{ticket.title}</h1>
-        <p className="soft" style={{ marginTop: 10 }}>From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
-        <AnimatePresence>
-          {["Resolved", "Closed"].includes(ticket.status) && (
-            <motion.div key={ticket.status} className="stamp" initial={{ scale: 2.1, opacity: 0 }} animate={{ scale: 1, opacity: 0.9 }} exit={{ opacity: 0 }} transition={{ duration: 0.28, ease: [0.5, 0, 0.9, 0.4], delay: 0.45 }}>
-              {ticket.status}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </Ticket></div>
+      <header className="ticket-head">
+        <div>
+          <p className="row wrap muted"><span className="ref">{ticket.reference_no}</span><span className="row" style={{ gap: 7 }}><Thing category={ticket.category} className="bare" />{ticket.category}</span><Priority value={ticket.priority} /></p>
+          <h1>{ticket.title}</h1>
+          <p className="muted">From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
+        </div>
+        <Gauge share={sla ? sla.share : 0} tone={sla?.tone} done={!isActive(ticket)} size={212}
+          title={sla ? short : ticket.status} text={sla ? (sla.tone === "over" ? "late" : "left") : ticket.resolved_at ? ago(ticket.resolved_at) : ""} />
+      </header>
 
       <div className="detail">
         <div className="stack" style={{ gap: 20 }}>

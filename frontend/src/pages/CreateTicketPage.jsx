@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "motion/react";
 import { CircleAlert } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
 import api from "../utils/api";
 import { errorText } from "../lib/format";
-import { print } from "../lib/motion";
-import { Field, Head, Priority } from "../components/ui";
-import { Thing } from "../components/Desk";
-import { kindOf, stillOf } from "../lib/kinds";
-import Ticket from "../components/Ticket";
+import { Field, Head, Priority, Thing } from "../components/ui";
+import Gauge from "../components/Gauge";
 
 const EMPTY = { title: "", description: "", category_id: "", priority_id: "", due_date: "" };
+
+/** The dial for a priority: one full turn is 24 hours. */
+const dueOf = (hours) => (hours
+  ? { share: Math.min(1, hours / 24), title: hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`, text: "to fix it" }
+  : { share: 0, title: "", text: "Pick a priority" });
 
 function Choices({ label, error, options, value, onChange, render, pictures }) {
   return (
@@ -19,7 +19,7 @@ function Choices({ label, error, options, value, onChange, render, pictures }) {
       <span className="label">{label}</span>
       <div className={pictures ? "kinds" : "choices"} role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.id} type="button" className={pictures ? "kind" : "choice"} data-kind={pictures && kindOf(o.name)} role="radio" aria-checked={value === String(o.id)} onClick={() => onChange(String(o.id))}>{render(o)}</button>
+          <button key={o.id} type="button" className={pictures ? "kind" : "choice"} role="radio" aria-checked={value === String(o.id)} onClick={() => onChange(String(o.id))}>{render(o)}</button>
         ))}
       </div>
       {error && <span className="err">{error}</span>}
@@ -29,7 +29,6 @@ function Choices({ label, error, options, value, onChange, render, pictures }) {
 
 export default function CreateTicketPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [form, setForm] = useState(EMPTY);
   const [meta, setMeta] = useState({ categories: [], priorities: [] });
   const [loading, setLoading] = useState(false);
@@ -77,19 +76,11 @@ export default function CreateTicketPage() {
             <h1>Ticket sent</h1>
             <p className="muted" style={{ marginTop: 8 }}>You'll get a notification when someone picks it up.</p>
           </div>
-          <div className="printer" style={{ maxWidth: 360 }}>
-            <div className="slot" />
-            <div className="feed">
-              <motion.div {...print}>
-                <Ticket category={sent.category} stub={<div className="row"><span className="ref">{sent.reference_no}</span><span className="push"><Priority value={sent.priority} /></span></div>}>
-                  <div className="stack" style={{ paddingTop: 6 }}>
-                    <Thing category={sent.category} />
-                    <div className="big">{sent.title}</div>
-                    <div className="soft">{sent.category}, from {user.full_name}</div>
-                  </div>
-                </Ticket>
-              </motion.div>
-            </div>
+          <Gauge {...dueOf(sent.sla_hours ?? priority?.sla_hours)} size={260} />
+          <div>
+            <p className="ref">{sent.reference_no}</p>
+            <h2 style={{ marginTop: 6 }}>{sent.title}</h2>
+            <p className="muted" style={{ marginTop: 6 }}>{sent.category}, {sent.priority} priority</p>
           </div>
           <div className="row wrap" style={{ justifyContent: "center" }}>
             <button type="button" className="btn" onClick={() => { setSent(null); setForm(EMPTY); }}>Send another</button>
@@ -107,7 +98,7 @@ export default function CreateTicketPage() {
         <form onSubmit={submit} className="panel pad stack" style={{ gap: 26 }} noValidate>
           {errors.global && <div className="note bad" role="alert"><CircleAlert size={17} />{errors.global}</div>}
           <Choices pictures label="What is it about?" error={errors.category_id} options={meta.categories} value={form.category_id} onChange={(v) => change("category_id", v)}
-            render={(c) => <><img src={stillOf(c.name)} alt="" />{c.name}</>} />
+            render={(c) => <><Thing category={c.name} className="bare" />{c.name}</>} />
           <Field label="What's the problem?" error={errors.title}>
             <input className="input" placeholder="Outlook stopped syncing my mail" value={form.title} onChange={(e) => change("title", e.target.value)} />
           </Field>
@@ -123,16 +114,8 @@ export default function CreateTicketPage() {
         </form>
 
         <aside>
-          <div className="preview" aria-hidden="true">
-            <Ticket category={category?.name || "Other"} stub={<div className="row">{priority ? <Priority value={priority.name} /> : <span className="soft">Priority</span>}</div>}>
-              <div className="stack">
-                <Thing key={category?.name} category={category?.name || "Other"} className="glyph-pop" />
-                <div className={`big${form.title ? "" : " soft"}`}>{form.title || "Your problem, in a few words"}</div>
-                <div className="soft">{category ? `${category.name}, from` : "From"} {user.full_name}</div>
-              </div>
-            </Ticket>
-          </div>
-          {priority && <p className="muted" aria-live="polite">{priority.name} tickets are due within <strong style={{ color: "var(--text)" }}>{priority.sla_hours} hours</strong>.{priority.name === "Critical" && " Use it when people can't work at all."}</p>}
+          <Gauge {...dueOf(priority?.sla_hours)} size={280} />
+          {priority && <p className="muted" aria-live="polite" style={{ textAlign: "center" }}>{priority.name} tickets are due within <strong style={{ color: "var(--text)" }}>{priority.sla_hours} hours</strong>.{priority.name === "Critical" && " Use it when people can't work at all."}</p>}
         </aside>
       </div>
     </div>

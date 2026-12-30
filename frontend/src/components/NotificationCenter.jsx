@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { forwardRef, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { BellRing, Check, CheckCheck, CircleCheck, Info, MessageSquare, PencilLine, RefreshCw, TicketPlus, UserCheck, X } from "lucide-react";
@@ -12,7 +12,7 @@ const ICONS = {
   ticket_resolved: CircleCheck, ticket_created: TicketPlus, info: Info,
 };
 
-export function NotificationItem({ n, onOpen }) {
+export const NotificationItem = forwardRef(function NotificationItem({ n, onOpen }, ref) {
   const navigate = useNavigate();
   const { markAsRead, deleteNotification } = useNotifications();
   const Icon = ICONS[n.type] || PencilLine;
@@ -21,7 +21,7 @@ export function NotificationItem({ n, onOpen }) {
     if (n.ticket_id) { navigate(`/tickets/${n.ticket_id}`); onOpen?.(); }
   };
   return (
-    <motion.div layout="position" className={`notif${n.is_read ? "" : " unread"}`} transition={quick} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
+    <motion.div ref={ref} layout="position" className={`notif${n.is_read ? "" : " unread"}`} transition={quick} exit={{ opacity: 0, x: 24, transition: { duration: 0.15 } }}>
       <Icon size={18} />
       <div>
         <button type="button" className="msg" onClick={open}>{!n.is_read && <span className="sr">Unread: </span>}{n.message}</button>
@@ -33,7 +33,7 @@ export function NotificationItem({ n, onOpen }) {
       </div>
     </motion.div>
   );
-}
+});
 
 export default function NotificationCenter({ onClose }) {
   const { notifications, unreadCount, markAllAsRead } = useNotifications();

@@ -22,7 +22,7 @@ helpdesk/
 │   │   ├── context/AuthContext.jsx  # Auth state + actions
 │   │   ├── utils/api.js             # Axios + interceptors
 │   │   ├── components/              # Shell, ticket, board, charts, dialogs
-│   │   ├── lib/                     # Dates and text, shared motion timings
+│   │   ├── lib/                     # Dates and text, shared motion timings, the 3D dial (dial.js)
 │   │   ├── pages/                   # One file per screen
 │   │   ├── styles.css               # Colours, type and layout for both themes
 │   │   └── App.jsx                  # Router + protected routes

@@ -8,8 +8,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/gabarito": "^6.0.0",
-    "@fontsource-variable/onest": "^6.0.1",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
     "axios": "^1.6.2",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
