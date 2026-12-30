@@ -38,7 +38,7 @@ export default function ActivityLogsPage() {
       </section>
       <div className={people.length > 1 ? "two wide-left" : "stack"}>
         <section className="panel">
-          <div style={{ padding: 16 }}>
+          <div style={{ padding: "20px 24px" }}>
             <div className="with-icon"><Search size={17} /><input className="input" type="search" aria-label="Search work logs" placeholder="Search by work, person or ticket" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           </div>
           {!logs ? <Loading /> : !shown.length ? <Empty icon={Clock3} title={search ? "No work logs match" : "No time logged yet"}>{search ? "Try a different search." : "Open a ticket and use its Work logs tab."}</Empty> : (

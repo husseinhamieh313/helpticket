@@ -22,7 +22,7 @@ helpdesk/
 │   │   ├── context/AuthContext.jsx  # Auth state + actions
 │   │   ├── utils/api.js             # Axios + interceptors
 │   │   ├── components/              # Shell, ticket, board, charts, dialogs
-│   │   ├── lib/                     # Dates and text, shared motion timings, the 3D dial (dial.js)
+│   │   ├── lib/                     # Dates and text, shared motion timings, the flowing gradient (flow.js)
 │   │   ├── pages/                   # One file per screen
 │   │   ├── styles.css               # Colours, type and layout for both themes
 │   │   └── App.jsx                  # Router + protected routes
@@ -145,7 +145,7 @@ VITE_API_URL=http://localhost:5000/api
 |-------|-----------|
 | Frontend | React 18, Vite, React Router v6 |
 | Motion | Motion for React, respects the reduced-motion setting |
-| 3D desk | three.js, loaded only on the sign-in pages and dashboard |
+| Flowing gradient | WebGL, a small shader in `frontend/src/lib/flow.js` |
 | Icons and type | Lucide, Gabarito, Onest |
 | HTTP Client | Axios (with interceptors) |
 | Backend | Node.js, Express 4 |

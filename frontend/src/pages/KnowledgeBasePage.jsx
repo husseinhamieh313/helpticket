@@ -96,7 +96,7 @@ export default function KnowledgeBasePage() {
   if (editing) return (
     <div className="page mid">
       <Head title={editing === "new" ? "New article" : "Edit article"} />
-      <form className="stack" style={{ gap: 20 }} onSubmit={save} noValidate>
+      <form className="panel pad stack" style={{ gap: 20 }} onSubmit={save} noValidate>
         {errors.all && <div className="note bad" role="alert">{errors.all}</div>}
         <Field label="Title" error={errors.title}><input className="input" value={form.title} onChange={set("title")} /></Field>
         <Field label="Category (optional)"><select className="input" value={form.category_id} onChange={set("category_id")}><option value="">None</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
@@ -114,9 +114,9 @@ export default function KnowledgeBasePage() {
   );
 
   if (open) return (
-    <motion.article key={open.id} className="page mid" initial={{ opacity: 0, x: 18 }} animate={{ opacity: 1, x: 0 }} transition={quick}>
-      <div className="row wrap">
-        <button type="button" className="btn quiet sm" style={{ marginLeft: -12 }} onClick={() => setOpenId(null)}><ArrowLeft size={17} />All articles</button>
+    <motion.article key={open.id} className="page mid" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={quick}>
+      <div className="row wrap over">
+        <button type="button" className="crumb" onClick={() => setOpenId(null)}><ArrowLeft size={17} />All articles</button>
         {canManage && (
           <div className="row wrap push" style={{ gap: 6 }}>
             {admin && <button type="button" className="btn sm" onClick={() => approve(open)}>{open.is_approved ? "Remove approval" : <><Check size={16} />Approve</>}</button>}
@@ -126,8 +126,10 @@ export default function KnowledgeBasePage() {
         )}
       </div>
       <Head title={open.title}>{metaOf(open)}</Head>
-      {(open.category_name || stateOf(open)) && <div className="row">{open.category_name && <span className="chip">{open.category_name}</span>}{canManage && stateOf(open) && <span className="chip">{stateOf(open)}</span>}</div>}
-      <p className="reading panel pad pre">{open.body}</p>
+      <section className="panel pad stack" style={{ gap: 18 }}>
+        {(open.category_name || stateOf(open)) && <div className="row">{open.category_name && <span className="chip">{open.category_name}</span>}{canManage && stateOf(open) && <span className="chip">{stateOf(open)}</span>}</div>}
+        <p className="reading pre">{open.body}</p>
+      </section>
     </motion.article>
   );
 

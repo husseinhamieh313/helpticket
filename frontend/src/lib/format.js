@@ -76,6 +76,9 @@ export function useDebounced(value, wait = 220) {
   return v;
 }
 
+/** The same length of time in one rounded unit, for small labels. */
+const brief = (m) => (m < 60 ? `${Math.max(0, Math.round(m))}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`);
+
 /** How much of a ticket's SLA window is left, from 1 (just opened) to 0 (due). */
 export function slaState(ticket, now) {
   if (!ticket?.sla_deadline || !isActive(ticket)) return null;
@@ -83,6 +86,6 @@ export function slaState(ticket, now) {
   const start = new Date(ticket.created_at).getTime();
   const left = end - now;
   const share = Math.max(0, Math.min(1, left / Math.max(1, end - start)));
-  if (left <= 0) return { tone: "over", share: 0, text: `${minutes(-left / 60000)} late` };
-  return { tone: share < 0.3 ? "soon" : "", share, text: `${minutes(left / 60000)} left` };
+  if (left <= 0) return { tone: "over", share: 0, text: `${minutes(-left / 60000)} late`, brief: `${brief(-left / 60000)} late` };
+  return { tone: share < 0.3 ? "soon" : "", share, text: `${minutes(left / 60000)} left`, brief: `${brief(left / 60000)} left` };
 }

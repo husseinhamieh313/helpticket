@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, CircleAlert, Headset, LineChart, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -17,7 +17,6 @@ const ROLES = [
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
-  const dial = useRef(null);
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,7 +26,7 @@ export default function LoginPage() {
   const role = ROLES.find((r) => r.email === form.email.toLowerCase().trim());
 
   const change = (e) => { setForm((p) => ({ ...p, [e.target.name]: e.target.value })); setError(""); };
-  const useDemo = (r) => { setForm({ email: r.email, password: DEMO_PASSWORD }); setError(""); dial.current?.wind(3); };
+  const useDemo = (r) => { setForm({ email: r.email, password: DEMO_PASSWORD }); setError(""); };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,22 +35,21 @@ export default function LoginPage() {
     setError("");
     try {
       await login(form.email, form.password, () => {
-        // Accepted: move in on the dial, then let them in.
+        // Accepted: the colour fills the window, then the app opens.
         setState("entering");
-        return dial.current?.enter();
+        return new Promise((done) => setTimeout(done, 520));
       });
       navigate("/dashboard");
     } catch (err) {
       setError(errorText(err, "That email and password don't match."));
       setLoading(false);
       setState("refused");
-      dial.current?.refuse();
       setTimeout(() => setState(""), 450);
     }
   };
 
   return (
-    <Door dial={dial} state={state}>
+    <Door state={state}>
       <h1>Sign in</h1>
       {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
       <form onSubmit={submit} noValidate>

@@ -12,15 +12,7 @@ import { Avatar, Loading } from "./ui";
 import AIChatWidget from "./AIChatWidget";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
-
-/** The dial, with its hand on the next ticket. */
-export const Logo = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true">
-    <circle cx="16" cy="16" r="13" stroke="currentColor" strokeWidth="2.6" />
-    <path d="M16 16V7.5" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
-    <path d="M16 16l6.2 3.6" stroke="var(--signal)" strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
-);
+import Sky from "./Sky";
 
 export function navFor(role) {
   const lead = isStaffLead(role);
@@ -35,13 +27,11 @@ export function navFor(role) {
 }
 
 function useTheme() {
-  const [theme, setTheme] = useState(document.documentElement.dataset.theme || "dark");
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme || "light");
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    const apply = () => {
-      document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("look", next); } catch {}
-    };
+    try { localStorage.setItem("tone", next); } catch {}
+    const apply = () => { document.documentElement.dataset.theme = next; };
     // Cross-fade the whole page where the browser can; otherwise just switch.
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (document.startViewTransition && !still) document.startViewTransition(apply); else apply();
@@ -59,9 +49,18 @@ export default function Shell() {
   const [bell, setBell] = useState(false);
   const [palette, setPalette] = useState(false);
   const [ring, setRing] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const lastUnread = useRef(unreadCount);
 
   useEffect(() => { setMenu(false); setBell(false); window.scrollTo(0, 0); }, [pathname]);
+
+  // Over the colour band the bar is see-through; past it, it turns solid.
+  useEffect(() => {
+    const read = () => setScrolled(window.scrollY > 24);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
 
   // The bell swings only when something new arrives.
   useEffect(() => {
@@ -86,9 +85,10 @@ export default function Shell() {
 
   return (
     <div className="shell">
-      <header className="top">
+      <Sky />
+      <header className={`top${scrolled ? " solid" : ""}`}>
         <button type="button" className="icon-btn burger" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={21} /></button>
-        <Link to="/dashboard" className="brand"><Logo />HelpDesk</Link>
+        <Link to="/dashboard" className="brand">HelpDesk</Link>
         <nav className="nav" aria-label="Main">
           {nav.map(({ to, label }) => (
             <NavLink key={to} to={to}>
@@ -112,7 +112,7 @@ export default function Shell() {
       {/* The same links as a drawer, where the bar has no room for them */}
       {menu && <div className="scrim" onClick={() => setMenu(false)} />}
       <aside className={`side${menu ? " open" : ""}`}>
-        <Link to="/dashboard" className="brand"><Logo />HelpDesk</Link>
+        <Link to="/dashboard" className="brand">HelpDesk</Link>
         <nav aria-label="Menu">
           {nav.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to}><Icon size={18} />{label}</NavLink>)}
         </nav>

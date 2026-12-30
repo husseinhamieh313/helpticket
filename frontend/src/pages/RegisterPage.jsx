@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { CircleAlert, Eye, EyeOff } from "lucide-react";
@@ -23,7 +23,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
-  const dial = useRef(null);
 
   const change = (e) => { setForm((p) => ({ ...p, [e.target.name]: e.target.value })); setError(""); };
   const score = strengthOf(form.password);
@@ -47,7 +46,6 @@ export default function RegisterPage() {
     try {
       await register({ full_name, email, password, department });
       setDone(true);
-      dial.current?.wind(8);
     } catch (err) {
       setError(errorText(err, "The account wasn't created. Try again."));
       setLoading(false);
@@ -55,7 +53,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <Door dial={dial}>
+    <Door>
       {done ? (
         <motion.div className="done" role="status" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={quick}>
           <h1>You're in, {form.full_name.split(" ")[0]}</h1>

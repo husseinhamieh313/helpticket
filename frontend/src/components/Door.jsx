@@ -1,27 +1,34 @@
-import React from "react";
+import React, { useLayoutEffect } from "react";
 import { Link } from "react-router-dom";
-import { useMedia, useNow } from "../lib/format";
-import Dial from "./Dial";
-import { Logo } from "./Shell";
+import { useMedia } from "../lib/format";
+import Sky, { setEdge } from "./Sky";
 
-const two = (n) => String(n).padStart(2, "0");
-
-/** Signed-out pages: the dial simply tells the time. Ticket numbers stay private until someone signs in. */
-export default function Door({ dial, state = "", children }) {
+/** Signed-out pages: the colour band fills the window, with the form on a card. */
+export default function Door({ state = "", children }) {
   const small = useMedia("(max-width: 900px)");
-  const d = new Date(useNow(1000));
-  const faces = [
-    { value: d.toLocaleDateString(undefined, { weekday: "short" }), label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }) },
-    { value: `${two(d.getHours())}:${two(d.getMinutes())}`, label: "time" },
-    { value: two(d.getSeconds()), label: "seconds" },
-  ];
+  useLayoutEffect(() => {
+    const fit = () => {
+      const h = window.innerHeight;
+      // Accepted: the colour fills the window before the app opens.
+      if (state === "entering") setEdge(h + 200, h + 200);
+      else if (small) setEdge(430, 350);
+      else setEdge(h, Math.round(h * 0.46));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [state, small]);
   return (
     <div className={`door ${state}`}>
-      <Dial view="low" side={small ? 0 : 520} faces={faces} dial={dial} />
-      <section className="door-card">
-        <Link to="/login" className="brand"><Logo size={26} />HelpDesk</Link>
-        {children}
-      </section>
+      <Sky />
+      <Link to="/login" className="brand">HelpDesk</Link>
+      <div className="door-in">
+        <div className="pitch">
+          <p className="shout">IT help, without the wait</p>
+          <p>Send a ticket, follow it, and get back to work.</p>
+        </div>
+        <section className="door-card">{children}</section>
+      </div>
     </div>
   );
 }

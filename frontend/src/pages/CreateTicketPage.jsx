@@ -8,7 +8,7 @@ import Gauge from "../components/Gauge";
 
 const EMPTY = { title: "", description: "", category_id: "", priority_id: "", due_date: "" };
 
-/** The dial for a priority: one full turn is 24 hours. */
+/** The ring for a priority: one full turn is 24 hours. */
 const dueOf = (hours) => (hours
   ? { share: Math.min(1, hours / 24), title: hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`, text: "to fix it" }
   : { share: 0, title: "", text: "Pick a priority" });
@@ -66,17 +66,13 @@ export default function CreateTicketPage() {
   };
 
   const priority = meta.priorities.find((p) => String(p.id) === form.priority_id);
-  const category = meta.categories.find((c) => String(c.id) === form.category_id);
 
   if (sent) {
     return (
       <div className="page mid">
-        <div className="done">
-          <div role="status">
-            <h1>Ticket sent</h1>
-            <p className="muted" style={{ marginTop: 8 }}>You'll get a notification when someone picks it up.</p>
-          </div>
-          <Gauge {...dueOf(sent.sla_hours ?? priority?.sla_hours)} size={260} />
+        <Head title="Ticket sent"><span role="status">You'll get a notification when someone picks it up.</span></Head>
+        <div className="panel pad done">
+          <Gauge {...dueOf(sent.sla_hours ?? priority?.sla_hours)} size={240} />
           <div>
             <p className="ref">{sent.reference_no}</p>
             <h2 style={{ marginTop: 6 }}>{sent.title}</h2>
@@ -92,7 +88,7 @@ export default function CreateTicketPage() {
   }
 
   return (
-    <div className="page" style={{ maxWidth: 1180 }}>
+    <div className="page">
       <Head title="New ticket">Tell us what's wrong and we'll get it to the right person.</Head>
       <div className="compose">
         <form onSubmit={submit} className="panel pad stack" style={{ gap: 26 }} noValidate>
@@ -113,8 +109,8 @@ export default function CreateTicketPage() {
           <div><button type="submit" className="btn primary big" disabled={loading}>{loading ? "Sending" : "Send ticket"}</button></div>
         </form>
 
-        <aside>
-          <Gauge {...dueOf(priority?.sla_hours)} size={280} />
+        <aside className="panel pad">
+          <Gauge {...dueOf(priority?.sla_hours)} size={230} />
           {priority && <p className="muted" aria-live="polite" style={{ textAlign: "center" }}>{priority.name} tickets are due within <strong style={{ color: "var(--text)" }}>{priority.sla_hours} hours</strong>.{priority.name === "Critical" && " Use it when people can't work at all."}</p>}
         </aside>
       </div>

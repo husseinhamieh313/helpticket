@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, CircleAlert, LockKeyhole, Pencil, Star, Trash2 } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck, LockKeyhole, Pencil, Star, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, day, dueDay, errorText, isActive, isStaffLead, minutes, plural, slaState, stamp, useNow } from "../lib/format";
 import { actionOf, Change, totalMinutes } from "../lib/history";
 import { EASE, quick } from "../lib/motion";
-import { Avatar, Empty, Field, Loading, Priority, Sla, Status, Tabs, Thing } from "../components/ui";
+import { Avatar, Empty, Field, Loading, Priority, Status, Tabs } from "../components/ui";
 import RatingModal from "../components/RatingModal";
 import Gauge from "../components/Gauge";
+import { Hero } from "../components/Sky";
 
 const formOf = (t) => ({
   title: t.title, description: t.description, category_id: String(t.category_id), priority_id: String(t.priority_id),
@@ -69,13 +70,7 @@ export default function TicketDetailPage() {
   const logged = totalMinutes(workLogs);
   const set = (key) => (e) => setForm((p) => ({ ...p, [key]: e.target.value }));
 
-  const save = async (e) => {
-    e.preventDefault();
-    // Send only what changed. Sending the agent every time would log a new assignment on each save.
-    const before = formOf(ticket);
-    const changes = Object.fromEntries(Object.entries(form).filter(([k, v]) => k !== "note" && String(v) !== String(before[k])));
-    if (form.note && "assigned_to" in changes) changes.note = form.note;
-    if (!Object.keys(changes).length) { setEditing(false); return; }
+  const apply = async (changes, message) => {
     setSaving(true);
     setError("");
     try {
@@ -83,14 +78,26 @@ export default function TicketDetailPage() {
       await api.put(`/tickets/${id}`, changes);
       const next = await load();
       setEditing(false);
-      toast("Changes saved");
-      if (!wasResolved && next.ticket.status === "Resolved") setTimeout(() => setRating(true), 1100);
+      toast(message);
+      if (!wasResolved && next.ticket.status === "Resolved") setTimeout(() => setRating(true), 1300);
     } catch (err) {
       setError(errorText(err, "The changes weren't saved. Try again."));
     } finally {
       setSaving(false);
     }
   };
+
+  const save = (e) => {
+    e.preventDefault();
+    // Send only what changed. Sending the agent every time would log a new assignment on each save.
+    const before = formOf(ticket);
+    const changes = Object.fromEntries(Object.entries(form).filter(([k, v]) => k !== "note" && String(v) !== String(before[k])));
+    if (form.note && "assigned_to" in changes) changes.note = form.note;
+    if (!Object.keys(changes).length) { setEditing(false); return; }
+    apply(changes, "Changes saved");
+  };
+
+  const resolved = meta.statuses.find((s) => s.name === "Resolved");
 
   const remove = async () => {
     if (!(await confirm({ title: `Delete ${ticket.reference_no}?`, body: "The ticket and its comments will be gone for good.", action: "Delete ticket" }))) return;
@@ -128,38 +135,34 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page">
-      <div className="row wrap">
-        <Link to="/tickets" className="btn quiet sm" style={{ textDecoration: "none", marginLeft: -12 }}><ArrowLeft size={17} />All tickets</Link>
-        <div className="row push">
-          {editing ? (
-            <>
-              <button type="button" className="btn sm" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
-              <button key="save" type="submit" form="edit-ticket" className="btn primary sm" disabled={saving}>{saving ? "Saving" : "Save changes"}</button>
-            </>
-          ) : (
-            <>
-              {canDelete && <button type="button" className="btn danger sm" onClick={remove}><Trash2 size={16} />Delete</button>}
-              {canEdit && <button key="edit" type="button" className="btn sm" onClick={() => { setForm(formOf(ticket)); setEditing(true); }}><Pencil size={16} />Edit</button>}
-            </>
-          )}
+      <Hero className="ticket-head">
+        <div className="row wrap over">
+          <Link to="/tickets" className="crumb"><ArrowLeft size={17} />All tickets</Link>
+          <div className="row push">
+            {editing ? (
+              <>
+                <button type="button" className="btn sm" onClick={() => { setEditing(false); setError(""); }}>Cancel</button>
+                <button key="save" type="submit" form="edit-ticket" className="btn primary sm" disabled={saving}>{saving ? "Saving" : "Save changes"}</button>
+              </>
+            ) : (
+              <>
+                {canDelete && <button type="button" className="btn danger sm" onClick={remove}><Trash2 size={16} />Delete</button>}
+                {canEdit && <button key="edit" type="button" className="btn sm" onClick={() => { setForm(formOf(ticket)); setEditing(true); }}><Pencil size={16} />Edit</button>}
+              </>
+            )}
+          </div>
         </div>
-      </div>
+        <div>
+          <p>{ticket.reference_no}, {ticket.category}</p>
+          <h1>{ticket.title}</h1>
+        </div>
+      </Hero>
 
       {error && <div className="note bad" role="alert"><CircleAlert size={17} />{error}</div>}
 
-      <header className="ticket-head">
-        <div>
-          <p className="row wrap muted"><span className="ref">{ticket.reference_no}</span><span className="row" style={{ gap: 7 }}><Thing category={ticket.category} className="bare" />{ticket.category}</span><Priority value={ticket.priority} /></p>
-          <h1>{ticket.title}</h1>
-          <p className="muted">From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
-        </div>
-        <Gauge share={sla ? sla.share : 0} tone={sla?.tone} done={!isActive(ticket)} size={212}
-          title={sla ? short : ticket.status} text={sla ? (sla.tone === "over" ? "late" : "left") : ticket.resolved_at ? ago(ticket.resolved_at) : ""} />
-      </header>
-
       <div className="detail">
-        <div className="stack" style={{ gap: 20 }}>
-          <section className="panel pad">
+        <section className="panel pad">
+          <div className="story">
             {editText ? (
               <div className="stack">
                 <Field label="Title"><input className="input" form="edit-ticket" value={form.title} onChange={set("title")} required /></Field>
@@ -168,15 +171,16 @@ export default function TicketDetailPage() {
             ) : (
               <>
                 <h2 style={{ marginBottom: 8 }}>What happened</h2>
-                <p className="pre" style={{ maxWidth: "68ch", fontSize: 17 }}>{ticket.description}</p>
+                <p className="pre" style={{ maxWidth: "64ch", fontSize: 17 }}>{ticket.description}</p>
+                <p className="small muted" style={{ marginTop: 10 }}>From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
                 {editing && <p className="small muted" style={{ marginTop: 12 }}>The title and description are fixed once a ticket is assigned.</p>}
               </>
             )}
-          </section>
+          </div>
 
-          <section className="panel">
-            <div style={{ padding: "4px 10px 0" }}><Tabs label="Ticket activity" tabs={tabs} value={tab} onChange={setTab} /></div>
-            <motion.div key={tab} role="tabpanel" style={{ padding: "20px 22px" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={quick}>
+          <div>
+            <Tabs label="Ticket activity" tabs={tabs} value={tab} onChange={setTab} />
+            <motion.div key={tab} role="tabpanel" style={{ paddingTop: 22 }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={quick}>
               {tab === "comments" && (
                 <div className="stack" style={{ gap: 22 }}>
                   {!comments.length && <p className="muted">No replies yet. Add the first one below.</p>}
@@ -203,11 +207,11 @@ export default function TicketDetailPage() {
                     e.preventDefault();
                     if (comment.trim()) post("comments", { body: comment, is_internal: internal }, () => setComment(""), "The reply wasn't sent.");
                   }}>
-                    <textarea className="input" aria-label="Reply" placeholder={internal ? "Only the IT team sees this" : "Write a reply"} value={comment} onChange={(e) => setComment(e.target.value)} />
-                    <div className="row wrap">
-                      {agent && <label className="check"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />Internal note</label>}
-                      <button type="submit" className="btn primary push" disabled={!comment.trim() || posting}>{posting ? "Sending" : internal ? "Add note" : "Send reply"}</button>
+                    <div className="reply">
+                      <textarea aria-label="Reply" rows={1} placeholder={internal ? "Only the IT team sees this" : "Write a reply"} value={comment} onChange={(e) => setComment(e.target.value)} />
+                      <button type="submit" className="btn primary" disabled={!comment.trim() || posting}>{posting ? "Sending" : internal ? "Add note" : "Send reply"}</button>
                     </div>
+                    {agent && <label className="check"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />Internal note, only for the IT team</label>}
                   </form>
                 </div>
               )}
@@ -271,11 +275,13 @@ export default function TicketDetailPage() {
                 </ol>
               ) : <p className="muted">Nothing has happened yet.</p>)}
             </motion.div>
-          </section>
-        </div>
+          </div>
+        </section>
 
         <aside>
           <form id="edit-ticket" className="panel pad" onSubmit={save}>
+            <Gauge share={sla ? sla.share : 0} tone={sla?.tone} done={!isActive(ticket)}
+              title={sla ? short : ticket.status} text={sla ? (sla.tone === "over" ? "late" : "left") : ticket.resolved_at ? ago(ticket.resolved_at) : ""} />
             {editing && !employee ? (
               <div className="stack">
                 <Field label="Status"><select className="input" value={form.status_id} onChange={set("status_id")}>{meta.statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>
@@ -293,13 +299,16 @@ export default function TicketDetailPage() {
             ) : (
               <dl className="facts">
                 <div><dt>Status</dt><dd><Status value={ticket.status} /></dd></div>
-                {isActive(ticket) && ticket.sla_deadline && <div><dt>Deadline</dt><dd><Sla ticket={ticket} now={now} /><span className="small muted">{stamp(ticket.sla_deadline)}</span></dd></div>}
+                <div><dt>Priority</dt><dd><Priority value={ticket.priority} /></dd></div>
                 <div><dt>Assigned to</dt><dd>{ticket.assigned_to_name ? <span className="row"><Avatar name={ticket.assigned_to_name} />{ticket.assigned_to_name}</span> : "Nobody yet"}</dd></div>
-                <div><dt>Category</dt><dd>{ticket.category}</dd></div>
+                {isActive(ticket) && ticket.sla_deadline && <div><dt>Deadline</dt><dd>{stamp(ticket.sla_deadline)}</dd></div>}
                 {ticket.due_date && <div><dt>Due date</dt><dd>{day(`${dueDay(ticket.due_date)}T00:00:00`)}</dd></div>}
                 {ticket.resolved_at && <div><dt>Resolved</dt><dd>{stamp(ticket.resolved_at)}</dd></div>}
                 {logged > 0 && !employee && <div><dt>Time spent</dt><dd>{minutes(logged)}</dd></div>}
               </dl>
+            )}
+            {!editing && !employee && isActive(ticket) && resolved && (
+              <button type="button" className="btn primary block tall" disabled={saving} onClick={() => apply({ status_id: String(resolved.id) }, `${ticket.reference_no} resolved`)}><CircleCheck size={18} />{saving ? "Saving" : "Mark as resolved"}</button>
             )}
           </form>
           {ticket.status === "Resolved" && (

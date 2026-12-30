@@ -14,7 +14,7 @@ export default function NotificationsPage() {
     <div className="page mid">
       <Head title="Notifications" actions={unreadCount > 0 && <button type="button" className="btn" onClick={markAllAsRead}><CheckCheck size={17} />Mark all read</button>} />
       <section className="panel" style={{ overflow: "hidden" }}>
-        <div style={{ padding: "4px 10px 0" }}>
+        <div style={{ padding: "6px 26px 0" }}>
           <Tabs label="Show" value={filter} onChange={setFilter} tabs={[
             { key: "all", label: "All", count: notifications.length },
             { key: "unread", label: "Unread", count: unreadCount },

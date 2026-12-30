@@ -7,7 +7,7 @@ import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
 import { ago, errorText, plural, useDebounced, useNow } from "../lib/format";
 import { quick } from "../lib/motion";
-import { Empty, Head, Loading, Priority, Segmented, Sla, Status, Thing } from "../components/ui";
+import { Avatar, Empty, Head, Loading, Priority, Segmented, Sla, Status, Thing } from "../components/ui";
 import TicketBoard from "../components/TicketBoard";
 
 const NO_META = { categories: [], priorities: [], statuses: [], agents: [] };
@@ -125,6 +125,18 @@ export default function TicketListPage() {
         {first ? "Loading" : plural(shown.length, "ticket")}
       </Head>
 
+      {error && <div className="note bad" role="alert">{error}<button type="button" className="btn sm push" onClick={load}>Try again</button></div>}
+      {result && (
+        <div className="note bad" role="alert">
+          <div>
+            <strong>{plural(result.failed, "ticket")} couldn't be changed.</strong>
+            {result.results.filter((r) => !r.success).map((r) => <div key={r.ticket_id}>{result.refs[r.ticket_id] || r.ticket_id}: {r.message}</div>)}
+          </div>
+          <button type="button" className="icon-btn push" aria-label="Dismiss" onClick={() => setResult(null)}><X size={16} /></button>
+        </div>
+      )}
+
+      <div className={board ? "stack" : "panel joined"}>
       <div className="filters">
         <div className="with-icon">
           <Search size={17} />
@@ -143,18 +155,6 @@ export default function TicketListPage() {
         )}
         {filtered && <button type="button" className="btn quiet" onClick={clear}>Clear</button>}
       </div>
-
-      {error && <div className="note bad" role="alert">{error}<button type="button" className="btn sm push" onClick={load}>Try again</button></div>}
-      {result && (
-        <div className="note bad" role="alert">
-          <div>
-            <strong>{plural(result.failed, "ticket")} couldn't be changed.</strong>
-            {result.results.filter((r) => !r.success).map((r) => <div key={r.ticket_id}>{result.refs[r.ticket_id] || r.ticket_id}: {r.message}</div>)}
-          </div>
-          <button type="button" className="icon-btn push" aria-label="Dismiss" onClick={() => setResult(null)}><X size={16} /></button>
-        </div>
-      )}
-
       <div className={loading && !first ? "dim" : undefined}>
         {first ? <section className="panel"><Loading rows={7} label="Loading tickets" /></section>
           : !shown.length && !error ? (
@@ -172,7 +172,7 @@ export default function TicketListPage() {
                 <thead>
                   <tr>
                     {staff && <th style={{ width: 44 }}><input type="checkbox" aria-label="Select all tickets" checked={all} onChange={() => setSelected(all ? new Set() : new Set(shown.map((t) => t.id)))} /></th>}
-                    <th>Ticket</th><th>Priority</th><th>Status</th><th>Assigned to</th><th>Deadline</th><th><span className="sr">Actions</span></th>
+                    <th>Ticket</th><th className="opt">Category</th><th>Priority</th><th>Status</th><th>Assigned to</th><th>Due</th><th><span className="sr">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -185,10 +185,11 @@ export default function TicketListPage() {
                           <div><Link className="title clip" to={`/tickets/${t.id}`} title={t.title} onClick={(e) => e.stopPropagation()}>{t.title}</Link>
                           <span className="small muted"><span className="ref">{t.reference_no}</span> from {t.created_by_name}, {ago(t.created_at)}</span></div>
                         </div></td>
+                        <td className="opt">{t.category}</td>
                         <td><Priority value={t.priority} /></td>
                         <td><Status value={t.status} /></td>
-                        <td data-l="Assigned to" style={{ whiteSpace: "nowrap" }}>{t.assigned_to_name || <span className="muted">Nobody yet</span>}</td>
-                        <td data-l="Deadline"><Sla ticket={t} now={now} />{["Resolved", "Closed"].includes(t.status) && <span className="muted">Done</span>}</td>
+                        <td data-l="Assigned to" style={{ whiteSpace: "nowrap" }}>{t.assigned_to_name ? <span className="row" style={{ gap: 9 }}><Avatar name={t.assigned_to_name} />{t.assigned_to_name}</span> : <span className="muted">Nobody yet</span>}</td>
+                        <td data-l="Due"><Sla ticket={t} now={now} />{["Resolved", "Closed"].includes(t.status) && <span className="muted">Done</span>}</td>
                         <td className="act" onClick={(e) => e.stopPropagation()}>
                           {canDelete(t) && <button type="button" className="icon-btn danger" aria-label={`Delete ${t.reference_no}`} title="Delete" onClick={() => remove(t)}><Trash2 size={17} /></button>}
                         </td>
@@ -199,6 +200,7 @@ export default function TicketListPage() {
               </table>
             </section>
           )}
+      </div>
       </div>
 
       <AnimatePresence>
