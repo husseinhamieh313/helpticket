@@ -3,10 +3,15 @@
 //
 //   npm run setup-online
 //
+// The hosting service also runs it with --if-needed before every start: the first start
+// prepares the database, and later starts find the tables and move on.
+//
 // It uses the DB_* settings and needs two more, ADMIN_EMAIL and ADMIN_PASSWORD.
+// LOAD_SAMPLE_DATA=true also adds the sample tickets, people and articles, once.
 // It never changes a database that already holds the help desk tables.
 const fs = require("fs");
 const path = require("path");
+const { spawnSync } = require("child_process");
 const bcrypt = require("bcryptjs");
 const db = require("../config/db");
 
@@ -34,7 +39,16 @@ function onlineBatches() {
   });
 }
 
+const ifNeeded = process.argv.includes("--if-needed");
+
+async function hasTables() {
+  const [[{ found }]] = await db.query("SELECT OBJECT_ID(N'dbo.roles', N'U') AS found");
+  return !!found;
+}
+
 async function main() {
+  if (ifNeeded && (await hasTables())) return;
+
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || "";
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Set ADMIN_EMAIL to the email the first Admin signs in with.");
@@ -43,8 +57,7 @@ async function main() {
   }
 
   console.log(`Connecting to ${db.describe()} (a sleeping database can take a minute)...`);
-  const [[{ found }]] = await db.query("SELECT OBJECT_ID(N'dbo.roles', N'U') AS found");
-  if (found) throw new Error("This database already holds the help desk tables. Nothing was changed.");
+  if (await hasTables()) throw new Error("This database already holds the help desk tables. Nothing was changed.");
 
   const hash = await bcrypt.hash(password, 12);
   await db.transaction(async (query) => {
@@ -60,6 +73,11 @@ async function main() {
   const [people] = await db.query("SELECT email FROM users");
   if (people.length !== 1) throw new Error(`Expected one account, found ${people.length}.`);
   console.log(`✅ Ready: ${tables} tables and one Admin, ${people[0].email}.`);
+
+  if (process.env.LOAD_SAMPLE_DATA === "true") {
+    const { status } = spawnSync(process.execPath, [path.join(__dirname, "load-sample-data.js")], { stdio: "inherit" });
+    if (status !== 0) throw new Error("The tables and the Admin are ready, but the sample data was not added.");
+  }
 }
 
 main()

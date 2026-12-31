@@ -9,7 +9,7 @@ services:
     branch: go-online
     autoDeployTrigger: commit
     buildCommand: npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm ci --prefix backend --omit=dev --omit=optional
-    startCommand: node backend/server.js
+    startCommand: node backend/scripts/setup-online.js --if-needed ; node backend/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
@@ -24,7 +24,16 @@ services:
         value: sql
       - key: DB_TRUST_CERTIFICATE
         value: "false"
-      # Render asks for these four when the service is created.
+      # The first start fills the empty database with sample tickets and people.
+      - key: LOAD_SAMPLE_DATA
+        value: "true"
+      - key: SAMPLE_PASSWORD
+        generateValue: true
+      # Render asks for these six when the service is created.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: DB_SERVER
         sync: false
       - key: DB_NAME

@@ -14,6 +14,8 @@ helpdesk/
 │   ├── routes/auth.js     # Register, Login, Logout, /me
 │   ├── server.js          # Entry point
 │   ├── scripts/copy-from-xampp.js # One-time copy of the old MySQL data
+│   ├── scripts/load-sample-data.js # Fresh sample tickets, people and articles
+│   ├── scripts/setup-online.js # Tables and first Admin for an online database
 │   ├── .env.example       # Copy to .env
 │   └── package.json
 │
@@ -52,7 +54,7 @@ Demo accounts (all use the password `Hussein123`, which the login page fills in 
 | employee@helpdesk.com | Employee |
 | manager@helpdesk.com | Manager |
 
-> ⚠️ These accounts are for local use. Change or remove them before the app goes online.
+> These accounts and their shared password are for your own PC. The online setup below uses its own passwords.
 
 ---
 
@@ -84,6 +86,14 @@ npm run copy-from-xampp
 
 It copies people, tickets, comments, history, work logs, ratings, notifications and articles. XAMPP is only read. People keep their passwords, and ticket numbers carry on from the last one. If SQL Server already holds tickets, articles or added accounts, it stops; add `-- --replace` to overwrite them.
 
+### Fill it with sample data (optional)
+
+```bash
+npm run load-sample-data
+```
+
+It adds 32 tickets with a mix of deadlines, 8 more people and 8 articles. If there are already tickets or articles it stops; add `-- --replace` to back up the database and then replace them. Run it with `--replace` again whenever you want fresh deadlines. New people get the password in the `SAMPLE_PASSWORD` environment variable, or a random one that is shown once.
+
 ### If it cannot connect
 
 - **Server not found:** `DB_SERVER` must match the server name in SSMS, and the SQL Server service must be running.
@@ -114,6 +124,22 @@ npm run dev
 ```
 
 Frontend runs on: http://localhost:5173
+
+---
+
+## Put it online (free)
+
+The app runs on [Render](https://render.com) and the database on [MonsterASP.NET](https://www.monsterasp.net). Neither needs your PC to be on.
+
+1. Create a free MonsterASP.NET account and an **MSSQL** database. Under **Databases > your database > Users**, turn on **Remote access**. Keep the server address (`dbXXXX.public.databaseasp.net`), database name, login and password.
+2. Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online) and sign in with GitHub.
+3. Fill in `DB_SERVER`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` from step 1. Choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin, then deploy.
+
+The first start creates the tables, the Admin and the sample data. The sample people share the `SAMPLE_PASSWORD` that Render generates, listed under **Environment**. After that, every push to `go-online` updates the site.
+
+- The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute.
+- The free database holds 1 GB and has no automatic backups. Download one from its control panel now and then.
+- To manage the online database, connect SSMS to the same server address with that login.
 
 ---
 
