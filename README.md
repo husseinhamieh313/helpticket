@@ -129,16 +129,15 @@ Frontend runs on: http://localhost:5173
 
 ## Put it online (free)
 
-The app runs on [Render](https://render.com) and its database on [Neon](https://neon.com). You sign in to both with GitHub, and your PC can be off.
+The app and its database both run on [Render](https://render.com). You sign in with GitHub, and your PC can be off.
 
-1. In Neon, create a project in the **Frankfurt** region and copy its connection string.
-2. Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online). Paste the connection string into `DATABASE_URL`, and choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin. Then deploy.
+Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online), choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin, and deploy.
 
 The first start creates the tables, the Admin and the sample data. The sample people share the `SAMPLE_PASSWORD` that Render generates, listed under **Environment**. After that, every push to `go-online` updates the site.
 
 - The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute.
-- The free database holds 1 GB.
-- Neon is PostgreSQL, not SQL Server, so SSMS can't open it. Use Neon's own **Tables** and **SQL Editor** pages. Your PC keeps using SQL Server, and the two databases are separate.
+- **Render's free database expires after 30 days.** To keep the site running for free, create a database at [Neon](https://neon.com) (Frankfurt region) and change `DATABASE_URL` in `render.yaml` to `sync: false`, and put Neon's connection string in it on Render's **Environment** page. The app fills the new database by itself on the next start. Data in the old one is not copied.
+- The online database is PostgreSQL, not SQL Server, so SSMS can't open it. Your PC keeps using SQL Server, and the two databases are separate.
 - `backend/config/db.js` picks the database: PostgreSQL when `DATABASE_URL` is set, SQL Server otherwise. When you change a table, change both `helpdesk_schema.sql` and `helpdesk_schema.postgres.sql`.
 
 ---

@@ -3,7 +3,9 @@
 const { Pool, types } = require("pg");
 
 const url = new URL(process.env.DATABASE_URL);
-const local = ["localhost", "127.0.0.1"].includes(url.hostname);
+// Render's own database is reached over its private network, by a short name such as dpg-abc123-a.
+// Every other address goes over the internet, so it must be encrypted.
+const local = !url.hostname.includes(".") || url.hostname === "127.0.0.1";
 url.searchParams.delete("sslmode"); // set below, always with a checked certificate
 
 // Return counts and averages as numbers, like SQL Server does
