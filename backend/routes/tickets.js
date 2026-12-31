@@ -76,7 +76,7 @@ async function getNotifyTargets(ticketId, actorId) {
 // ─── HELPER: create notification rows for a set of target users ──
 async function notifyUsers(userIds, ticketId, type, message) {
   if (!userIds || userIds.length === 0) return;
-  const values = userIds.map(() => `(NEWID(), ?, ?, ?, ?, 0, SYSUTCDATETIME())`).join(", ");
+  const values = userIds.map(() => `(NEWID(), ?, ?, ?, ?, 'false', SYSUTCDATETIME())`).join(", ");
   const params = [];
   for (const userId of userIds) {
     params.push(userId, ticketId, type, message);

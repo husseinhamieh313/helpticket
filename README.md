@@ -9,7 +9,7 @@ Full Stack — React + Node.js + Microsoft SQL Server (managed in SSMS)
 ```
 helpdesk/
 ├── backend/               # Node.js + Express API
-│   ├── config/db.js       # SQL Server connection pool
+│   ├── config/db.js       # Picks SQL Server (your PC) or PostgreSQL (online)
 │   ├── middleware/auth.js # JWT verify + RBAC
 │   ├── routes/auth.js     # Register, Login, Logout, /me
 │   ├── server.js          # Entry point
@@ -129,17 +129,17 @@ Frontend runs on: http://localhost:5173
 
 ## Put it online (free)
 
-The app runs on [Render](https://render.com) and the database on [MonsterASP.NET](https://www.monsterasp.net). Neither needs your PC to be on.
+The app runs on [Render](https://render.com) and its database on [Neon](https://neon.com). You sign in to both with GitHub, and your PC can be off.
 
-1. Create a free MonsterASP.NET account and an **MSSQL** database. Under **Databases > your database > Users**, turn on **Remote access**. Keep the server address (`dbXXXX.public.databaseasp.net`), database name, login and password.
-2. Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online) and sign in with GitHub.
-3. Fill in `DB_SERVER`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` from step 1. Choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin, then deploy.
+1. In Neon, create a project in the **Frankfurt** region and copy its connection string.
+2. Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online). Paste the connection string into `DATABASE_URL`, and choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin. Then deploy.
 
 The first start creates the tables, the Admin and the sample data. The sample people share the `SAMPLE_PASSWORD` that Render generates, listed under **Environment**. After that, every push to `go-online` updates the site.
 
 - The free app sleeps after 15 minutes without visitors, and the next visit takes about a minute.
-- The free database holds 1 GB and has no automatic backups. Download one from its control panel now and then.
-- To manage the online database, connect SSMS to the same server address with that login.
+- The free database holds 1 GB.
+- Neon is PostgreSQL, not SQL Server, so SSMS can't open it. Use Neon's own **Tables** and **SQL Editor** pages. Your PC keeps using SQL Server, and the two databases are separate.
+- `backend/config/db.js` picks the database: PostgreSQL when `DATABASE_URL` is set, SQL Server otherwise. When you change a table, change both `helpdesk_schema.sql` and `helpdesk_schema.postgres.sql`.
 
 ---
 

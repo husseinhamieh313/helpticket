@@ -20,25 +20,15 @@ services:
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
-      - key: DB_AUTH
-        value: sql
-      - key: DB_TRUST_CERTIFICATE
-        value: "false"
       # The first start fills the empty database with sample tickets and people.
       - key: LOAD_SAMPLE_DATA
         value: "true"
       - key: SAMPLE_PASSWORD
         generateValue: true
-      # Render asks for these six when the service is created.
+      # Render asks for these three when the service is created.
+      - key: DATABASE_URL # the connection string from Neon
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
-        sync: false
-      - key: DB_SERVER
-        sync: false
-      - key: DB_NAME
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASSWORD
         sync: false

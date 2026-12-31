@@ -91,5 +91,5 @@ app.listen(PORT, () => {
   console.log(`✅ HelpDesk API running on port ${PORT}`);
   db.query("SELECT TOP 1 id FROM roles")
     .then(() => console.log(`✅ Connected to ${db.describe()}`))
-    .catch((err) => console.error(`❌ Cannot use ${db.describe()}: ${err.message}\n   Check DB_SERVER and DB_AUTH in backend/.env, and that helpdesk_schema.sql has been run in SSMS.`));
+    .catch((err) => console.error(`❌ Cannot use ${db.describe()}: ${err.message}\n   Online, check DATABASE_URL. On your PC, check DB_SERVER and DB_AUTH in backend/.env, and that helpdesk_schema.sql has been run in SSMS.`));
 });

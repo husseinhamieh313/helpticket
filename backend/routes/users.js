@@ -75,7 +75,7 @@ router.post(
 
       await db.query(
         `INSERT INTO users (id, full_name, email, password_hash, role_id, department, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`,
+         VALUES (?, ?, ?, ?, ?, ?, 'true')`,
         [id, full_name, email, password_hash, role_id, department || null]
       );
 

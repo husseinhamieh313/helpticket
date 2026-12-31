@@ -1,4 +1,4 @@
-// Prepares an empty online SQL Server database: the tables, the lists the app needs
+// Prepares an empty online database (PostgreSQL or SQL Server): the tables, the lists the app needs
 // (roles, categories, priorities, statuses) and one Admin account. No demo accounts.
 //
 //   npm run setup-online
@@ -6,7 +6,7 @@
 // The hosting service also runs it with --if-needed before every start: the first start
 // prepares the database, and later starts find the tables and move on.
 //
-// It uses the DB_* settings and needs two more, ADMIN_EMAIL and ADMIN_PASSWORD.
+// It uses DATABASE_URL (or the DB_* settings for SQL Server) and needs two more, ADMIN_EMAIL and ADMIN_PASSWORD.
 // LOAD_SAMPLE_DATA=true also adds the sample tickets, people and articles, once.
 // It never changes a database that already holds the help desk tables.
 const fs = require("fs");
@@ -15,9 +15,9 @@ const { spawnSync } = require("child_process");
 const bcrypt = require("bcryptjs");
 const db = require("../config/db");
 
-const SCHEMA = path.resolve(__dirname, "../../helpdesk_schema.sql");
+const SCHEMA = path.resolve(__dirname, "../../", db.postgres ? "helpdesk_schema.postgres.sql" : "helpdesk_schema.sql");
 
-// The schema file is written for SSMS. Online, the database already exists and USE is not
+// The SQL Server schema file is written for SSMS. Online, the database already exists and USE is not
 // allowed, so leave out those steps and the demo accounts.
 const SSMS_ONLY = [
   /CREATE DATABASE/i,
@@ -28,6 +28,7 @@ const SSMS_ONLY = [
 ];
 
 function onlineBatches() {
+  if (db.postgres) return [fs.readFileSync(SCHEMA, "utf8")];
   const batches = fs.readFileSync(SCHEMA, "utf8").split(/^\s*GO\s*$/im).filter((b) => b.trim());
   return batches.flatMap((batch) => {
     if (/INSERT INTO dbo\.users/i.test(batch)) {
@@ -42,8 +43,8 @@ function onlineBatches() {
 const ifNeeded = process.argv.includes("--if-needed");
 
 async function hasTables() {
-  const [[{ found }]] = await db.query("SELECT OBJECT_ID(N'dbo.roles', N'U') AS found");
-  return !!found;
+  const [[{ found }]] = await db.query("SELECT COUNT(*) AS found FROM information_schema.tables WHERE table_name = 'roles'");
+  return found > 0;
 }
 
 async function main() {
@@ -69,7 +70,7 @@ async function main() {
     );
   });
 
-  const [[{ tables }]] = await db.query("SELECT COUNT(*) AS tables FROM sys.tables");
+  const [[{ tables }]] = await db.query("SELECT COUNT(*) AS tables FROM information_schema.tables WHERE table_schema IN ('dbo', 'public')");
   const [people] = await db.query("SELECT email FROM users");
   if (people.length !== 1) throw new Error(`Expected one account, found ${people.length}.`);
   console.log(`✅ Ready: ${tables} tables and one Admin, ${people[0].email}.`);
