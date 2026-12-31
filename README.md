@@ -22,7 +22,7 @@ helpdesk/
 │   │   ├── context/AuthContext.jsx  # Auth state + actions
 │   │   ├── utils/api.js             # Axios + interceptors
 │   │   ├── components/              # Shell, ticket, board, charts, dialogs
-│   │   ├── lib/                     # Dates and text, shared motion timings, the flowing gradient (flow.js)
+│   │   ├── lib/                     # Dates and text, shared motion timings, ticket urgency
 │   │   ├── pages/                   # One file per screen
 │   │   ├── styles.css               # Colours, type and layout for both themes
 │   │   └── App.jsx                  # Router + protected routes
@@ -145,7 +145,7 @@ VITE_API_URL=http://localhost:5000/api
 |-------|-----------|
 | Frontend | React 18, Vite, React Router v6 |
 | Motion | Motion for React, respects the reduced-motion setting |
-| Flowing gradient | WebGL, a small shader in `frontend/src/lib/flow.js` |
+| Dashboard stage | GSAP, 3D cards in `frontend/src/components/Stage.jsx`, colours in `Wash.jsx` |
 | Icons and type | Lucide, Gabarito, Onest |
 | HTTP Client | Axios (with interceptors) |
 | Backend | Node.js, Express 4 |

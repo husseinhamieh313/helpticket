@@ -4,14 +4,12 @@ import { CircleAlert } from "lucide-react";
 import api from "../utils/api";
 import { errorText } from "../lib/format";
 import { Field, Head, Priority, Thing } from "../components/ui";
-import Gauge from "../components/Gauge";
+import Shout from "../components/Shout";
 
 const EMPTY = { title: "", description: "", category_id: "", priority_id: "", due_date: "" };
 
-/** The ring for a priority: one full turn is 24 hours. */
-const dueOf = (hours) => (hours
-  ? { share: Math.min(1, hours / 24), title: hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`, text: "to fix it" }
-  : { share: 0, title: "", text: "Pick a priority" });
+/** How soon a priority has to be fixed, in the same colours as the dashboard. */
+const dueOf = (hours) => (hours ? { size: hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`, tone: hours <= 4 ? "late" : hours <= 8 ? "soon" : hours <= 24 ? "today" : "later" } : null);
 
 function Choices({ label, error, options, value, onChange, render, pictures }) {
   return (
@@ -66,13 +64,14 @@ export default function CreateTicketPage() {
   };
 
   const priority = meta.priorities.find((p) => String(p.id) === form.priority_id);
+  const due = dueOf(sent?.sla_hours ?? priority?.sla_hours);
 
   if (sent) {
     return (
       <div className="page mid">
-        <Head title="Ticket sent"><span role="status">You'll get a notification when someone picks it up.</span></Head>
+        <Head tone="done" title="Ticket sent"><span role="status">You'll get a notification when someone picks it up.</span></Head>
         <div className="panel pad done">
-          <Gauge {...dueOf(sent.sla_hours ?? priority?.sla_hours)} size={240} />
+          {due && <div className="due-card" data-t={due.tone}><Shout id="sent" delay={0.4} lines={[due.size]} /><p>to fix it, at most</p></div>}
           <div>
             <p className="ref">{sent.reference_no}</p>
             <h2 style={{ marginTop: 6 }}>{sent.title}</h2>
@@ -89,7 +88,7 @@ export default function CreateTicketPage() {
 
   return (
     <div className="page">
-      <Head title="New ticket">Tell us what's wrong and we'll get it to the right person.</Head>
+      <Head tone={due?.tone} title="New ticket">Tell us what's wrong and we'll get it to the right person.</Head>
       <div className="compose">
         <form onSubmit={submit} className="panel pad stack" style={{ gap: 26 }} noValidate>
           {errors.global && <div className="note bad" role="alert"><CircleAlert size={17} />{errors.global}</div>}
@@ -109,9 +108,10 @@ export default function CreateTicketPage() {
           <div><button type="submit" className="btn primary big" disabled={loading}>{loading ? "Sending" : "Send ticket"}</button></div>
         </form>
 
-        <aside className="panel pad">
-          <Gauge {...dueOf(priority?.sla_hours)} size={230} />
-          {priority && <p className="muted" aria-live="polite" style={{ textAlign: "center" }}>{priority.name} tickets are due within <strong style={{ color: "var(--text)" }}>{priority.sla_hours} hours</strong>.{priority.name === "Critical" && " Use it when people can't work at all."}</p>}
+        <aside aria-live="polite">
+          <div className="due-card" data-t={due?.tone || "ink"}>
+            {due ? <><Shout id={priority.id} delay={0} label={`${priority.sla_hours} hours`} lines={[due.size]} /><p>is the most a {priority.name} ticket should wait.{priority.name === "Critical" && " Use it when people can't work at all."}</p></> : <p>Pick a priority to see how fast it should be fixed.</p>}
+          </div>
         </aside>
       </div>
     </div>

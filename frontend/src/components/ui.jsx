@@ -3,7 +3,8 @@ import { animate, motion, useReducedMotion } from "motion/react";
 import { slaState, STATUS_COLOR } from "../lib/format";
 import { iconOf } from "../lib/kinds";
 import { EASE, spring } from "../lib/motion";
-import { Hero } from "./Sky";
+import { Hero } from "./Wash";
+import Shout from "./Shout";
 
 /** A coloured dot. The status name always stands beside it. */
 export const StatusGlyph = ({ status }) => <i key={status} className="dot-s" aria-hidden="true" style={{ background: STATUS_COLOR[status] || "var(--faint)" }} />;
@@ -17,7 +18,7 @@ export function Sla({ ticket, now }) {
 }
 
 // Everyone keeps one colour, worked out from their name.
-const SHADES = ["#5263f5", "#d92a67", "#0b7f9f", "#b84f16", "#7a3fd1"];
+const SHADES = ["#22252e", "#2f62d0", "#0a7565", "#a8470f", "#7a3fd1"];
 const shadeOf = (name) => SHADES[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SHADES.length];
 export const Avatar = ({ name = "" }) => (
   <span className="avatar" aria-hidden="true" style={{ background: shadeOf(name) }}>
@@ -42,11 +43,11 @@ export function Count({ value, format = (n) => Math.round(n) }) {
   return <span ref={ref} aria-label={String(format(value))}>{format(last.current)}</span>;
 }
 
-export function Head({ title, children, actions }) {
+export function Head({ title, children, actions, tone }) {
   return (
-    <Hero>
+    <Hero tone={tone}>
       <div>
-        <h1>{title}</h1>
+        <Shout as="h1" lines={[title]} id={title} />
         {children && <p>{children}</p>}
       </div>
       {actions && <div className="acts">{actions}</div>}

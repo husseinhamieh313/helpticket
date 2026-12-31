@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation, useParams, useNavigate, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, CircleAlert, CircleCheck, LockKeyhole, Pencil, Star, Trash2 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -10,8 +10,8 @@ import { actionOf, Change, totalMinutes } from "../lib/history";
 import { EASE, quick } from "../lib/motion";
 import { Avatar, Empty, Field, Loading, Priority, Status, Tabs } from "../components/ui";
 import RatingModal from "../components/RatingModal";
-import Gauge from "../components/Gauge";
-import { Hero } from "../components/Sky";
+import Shout from "../components/Shout";
+import { Hero } from "../components/Wash";
 
 const formOf = (t) => ({
   title: t.title, description: t.description, category_id: String(t.category_id), priority_id: String(t.priority_id),
@@ -21,6 +21,8 @@ const formOf = (t) => ({
 export default function TicketDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const replyBox = useRef(null);
   const now = useNow();
   const { user } = useAuth();
   const { toast, confirm } = useFeedback();
@@ -52,6 +54,10 @@ export default function TicketDetailPage() {
     load().catch((e) => setFailed(errorText(e, "This ticket didn't load. Check the connection and try again.")));
     api.get("/tickets/meta/all").then((r) => setMeta(r.data)).catch(() => {});
   }, [load]);
+
+  // "Reply" on the dashboard lands in the reply box.
+  const ready = !!data;
+  useEffect(() => { if (ready && hash === "#reply") { replyBox.current?.scrollIntoView({ block: "center" }); replyBox.current?.focus({ preventScroll: true }); } }, [ready, hash]);
 
   if (failed) return <div className="page mid"><section className="panel"><Empty icon={CircleAlert} title={failed}><Link className="linkish" to="/tickets">Back to tickets</Link></Empty></section></div>;
   if (!data) return <div className="page"><Loading rows={8} label="Loading ticket" /></div>;
@@ -125,7 +131,6 @@ export default function TicketDetailPage() {
   };
 
   const sla = slaState(ticket, now);
-  const short = sla?.text.split(" ").slice(0, 2).filter((w) => !/late|left/.test(w)).join(" ");
   const tabs = [
     { key: "comments", label: "Conversation", count: comments.length },
     ...(!employee ? [{ key: "work", label: "Work logs", count: workLogs.length }] : []),
@@ -135,7 +140,7 @@ export default function TicketDetailPage() {
 
   return (
     <div className="page">
-      <Hero className="ticket-head">
+      <Hero className="ticket-head" tone={sla ? sla.tone : isActive(ticket) ? "later" : "done"}>
         <div className="row wrap over">
           <Link to="/tickets" className="crumb"><ArrowLeft size={17} />All tickets</Link>
           <div className="row push">
@@ -153,7 +158,8 @@ export default function TicketDetailPage() {
           </div>
         </div>
         <div>
-          <p>{ticket.reference_no}, {ticket.category}</p>
+          <p className="eyebrow">{ticket.reference_no}, {ticket.category}</p>
+          <Shout className="mid" id={`${id} ${sla?.word || ticket.status}`} lines={[sla ? sla.brief : ticket.status === "Resolved" ? "Solved" : ticket.status]} />
           <h1>{ticket.title}</h1>
         </div>
       </Hero>
@@ -208,7 +214,7 @@ export default function TicketDetailPage() {
                     if (comment.trim()) post("comments", { body: comment, is_internal: internal }, () => setComment(""), "The reply wasn't sent.");
                   }}>
                     <div className="reply">
-                      <textarea aria-label="Reply" rows={1} placeholder={internal ? "Only the IT team sees this" : "Write a reply"} value={comment} onChange={(e) => setComment(e.target.value)} />
+                      <textarea ref={replyBox} aria-label="Reply" rows={1} placeholder={internal ? "Only the IT team sees this" : "Write a reply"} value={comment} onChange={(e) => setComment(e.target.value)} />
                       <button type="submit" className="btn primary" disabled={!comment.trim() || posting}>{posting ? "Sending" : internal ? "Add note" : "Send reply"}</button>
                     </div>
                     {agent && <label className="check"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />Internal note, only for the IT team</label>}
@@ -280,8 +286,6 @@ export default function TicketDetailPage() {
 
         <aside>
           <form id="edit-ticket" className="panel pad" onSubmit={save}>
-            <Gauge share={sla ? sla.share : 0} tone={sla?.tone} done={!isActive(ticket)}
-              title={sla ? short : ticket.status} text={sla ? (sla.tone === "over" ? "late" : "left") : ticket.resolved_at ? ago(ticket.resolved_at) : ""} />
             {editing && !employee ? (
               <div className="stack">
                 <Field label="Status"><select className="input" value={form.status_id} onChange={set("status_id")}>{meta.statuses.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>

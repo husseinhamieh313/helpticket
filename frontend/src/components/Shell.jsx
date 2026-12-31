@@ -12,7 +12,7 @@ import { Avatar, Loading } from "./ui";
 import AIChatWidget from "./AIChatWidget";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
-import Sky from "./Sky";
+import Wash from "./Wash";
 
 export function navFor(role) {
   const lead = isStaffLead(role);
@@ -54,7 +54,7 @@ export default function Shell() {
 
   useEffect(() => { setMenu(false); setBell(false); window.scrollTo(0, 0); }, [pathname]);
 
-  // Over the colour band the bar is see-through; past it, it turns solid.
+  // Over the colour the bar is see-through; past it, it turns solid.
   useEffect(() => {
     const read = () => setScrolled(window.scrollY > 24);
     read();
@@ -85,7 +85,7 @@ export default function Shell() {
 
   return (
     <div className="shell">
-      <Sky />
+      <Wash />
       <header className={`top${scrolled ? " solid" : ""}`}>
         <button type="button" className="icon-btn burger" aria-label="Open menu" aria-expanded={menu} onClick={() => setMenu(true)}><Menu size={21} /></button>
         <Link to="/dashboard" className="brand">HelpDesk</Link>

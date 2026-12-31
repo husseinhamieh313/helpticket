@@ -117,7 +117,7 @@ export default function TicketListPage() {
 
   return (
     <div className="page">
-      <Head title={role === "Employee" ? "My tickets" : role === "IT Support Agent" ? "Assigned to me" : "All tickets"}
+      <Head tone={lateOnly ? "late" : "ink"} title={role === "Employee" ? "My tickets" : role === "IT Support Agent" ? "Assigned to me" : "All tickets"}
         actions={<>
           <Segmented label="View" value={board ? "board" : "list"} onChange={(v) => setParam("view", v === "board" ? "board" : "")}
             options={[{ key: "list", label: "List", icon: List }, { key: "board", label: "Board", icon: Columns3 }]} />

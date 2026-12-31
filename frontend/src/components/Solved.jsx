@@ -59,11 +59,10 @@ export default function Solved({ tickets }) {
           onPointerMove={find} onPointerLeave={() => setAt(null)} onKeyDown={key} onBlur={() => setAt(null)}>
           <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
             <defs>
-              <linearGradient id={`${id}s`} gradientUnits="userSpaceOnUse" x2={W}><stop stopColor="#f4622f" /><stop offset=".5" stopColor="#ee3a78" /><stop offset="1" stopColor="#5a6bff" /></linearGradient>
-              <linearGradient id={`${id}f`} x2="0" y2="1"><stop stopColor="#ee3a78" stopOpacity=".22" /><stop offset="1" stopColor="#5a6bff" stopOpacity="0" /></linearGradient>
+              <linearGradient id={`${id}f`} x2="0" y2="1"><stop stopColor="var(--solved)" stopOpacity=".28" /><stop offset="1" stopColor="var(--solved)" stopOpacity="0" /></linearGradient>
             </defs>
             <motion.path d={`${line}L${W} ${H}L0 ${H}Z`} fill={`url(#${id}f)`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, delay: 1 }} />
-            <path className="draw" pathLength="1" d={line} fill="none" stroke={`url(#${id}s)`} strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            <path className="draw" pathLength="1" d={line} fill="none" stroke="var(--solved)" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {at != null && (
             <>
