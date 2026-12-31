@@ -8,7 +8,7 @@
 //
 // It uses DATABASE_URL (or the DB_* settings for SQL Server) and needs two more, ADMIN_EMAIL and ADMIN_PASSWORD.
 // LOAD_SAMPLE_DATA=true also adds the sample tickets, people and articles, once.
-// It never changes a database that already holds the help desk tables.
+// If the tables are already there, it only adds the first Admin when there is none.
 const fs = require("fs");
 const path = require("path");
 const { spawnSync } = require("child_process");
@@ -47,38 +47,48 @@ async function hasTables() {
   return found > 0;
 }
 
-async function main() {
-  if (ifNeeded && (await hasTables())) return;
+// The first Admin is added when no Admin exists besides the demo one, so a mistake in
+// ADMIN_EMAIL or ADMIN_PASSWORD can be corrected later. Existing accounts are never changed.
+async function addAdmin() {
+  const [[{ admins }]] = await db.query(
+    "SELECT COUNT(*) AS admins FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'Admin' AND u.email <> 'admin@helpdesk.com'"
+  );
+  if (admins > 0) return;
 
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || "";
-  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Set ADMIN_EMAIL to the email the first Admin signs in with.");
-  if (password.length < 12 || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    throw new Error("Set ADMIN_PASSWORD to at least 12 characters with an uppercase letter and a number.");
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("No Admin yet. Set ADMIN_EMAIL to the email the first Admin signs in with, then restart.");
+  // The same rule as the app's own sign-up form
+  if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
+    throw new Error("No Admin yet. Set ADMIN_PASSWORD to at least 8 characters with an uppercase letter and a number, then restart.");
   }
+  const [taken] = await db.query("SELECT id FROM users WHERE email = ?", [email]);
+  if (taken.length) throw new Error("No Admin yet. ADMIN_EMAIL already belongs to another account, so use a different one.");
 
-  console.log(`Connecting to ${db.describe()} (a sleeping database can take a minute)...`);
-  if (await hasTables()) throw new Error("This database already holds the help desk tables. Nothing was changed.");
+  await db.query(
+    `INSERT INTO users (full_name, email, password_hash, role_id, department)
+     SELECT ?, ?, ?, id, 'IT' FROM roles WHERE name = 'Admin'`,
+    [process.env.ADMIN_NAME || "Administrator", email, await bcrypt.hash(password, 12)]
+  );
+  console.log("✅ The first Admin is ready.");
+}
 
-  const hash = await bcrypt.hash(password, 12);
-  await db.transaction(async (query) => {
-    for (const batch of onlineBatches()) await query(batch);
-    await query(
-      `INSERT INTO users (full_name, email, password_hash, role_id, department)
-       SELECT ?, ?, ?, id, 'IT' FROM roles WHERE name = 'Admin'`,
-      [process.env.ADMIN_NAME || "Administrator", email, hash]
-    );
-  });
+async function main() {
+  console.log(`Checking ${db.describe()} (a sleeping database can take a minute)...`);
+  if (!(await hasTables())) {
+    await db.transaction(async (query) => {
+      for (const batch of onlineBatches()) await query(batch);
+    });
+    console.log("✅ The tables are ready.");
 
-  const [[{ tables }]] = await db.query("SELECT COUNT(*) AS tables FROM information_schema.tables WHERE table_schema IN ('dbo', 'public')");
-  const [people] = await db.query("SELECT email FROM users");
-  if (people.length !== 1) throw new Error(`Expected one account, found ${people.length}.`);
-  console.log(`✅ Ready: ${tables} tables and one Admin, ${people[0].email}.`);
-
-  if (process.env.LOAD_SAMPLE_DATA === "true") {
-    const { status } = spawnSync(process.execPath, [path.join(__dirname, "load-sample-data.js")], { stdio: "inherit" });
-    if (status !== 0) throw new Error("The tables and the Admin are ready, but the sample data was not added.");
+    if (process.env.LOAD_SAMPLE_DATA === "true") {
+      const { status } = spawnSync(process.execPath, [path.join(__dirname, "load-sample-data.js")], { stdio: "inherit" });
+      if (status !== 0) console.error("❌ The sample data was not added.");
+    }
+  } else if (!ifNeeded) {
+    throw new Error("This database already holds the help desk tables. Nothing was changed.");
   }
+  await addAdmin();
 }
 
 main()

@@ -131,7 +131,7 @@ Frontend runs on: http://localhost:5173
 
 The app and its database both run on [Render](https://render.com). You sign in with GitHub, and your PC can be off.
 
-Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online), choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 characters or more, with an uppercase letter and a number) for the first Admin, and deploy.
+Open [this Render link](https://render.com/deploy?repo=https://github.com/husseinhamieh313/helpticket/tree/go-online), choose `ADMIN_EMAIL` and `ADMIN_PASSWORD` (8 characters or more, with an uppercase letter and a number) for the first Admin, and deploy.
 
 The first start creates the tables, the Admin and the sample data. The sample people share the `SAMPLE_PASSWORD` that Render generates, listed under **Environment**. After that, every push to `go-online` updates the site.
 

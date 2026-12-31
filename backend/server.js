@@ -69,6 +69,19 @@ app.use("/api/kb",            require("./routes/kb"));
 
 app.get("/api/health", (req, res) => res.json({ status: "ok" }));
 
+// Says whether the database works, without details that would help a stranger.
+app.get("/api/health/database", async (req, res) => {
+  try {
+    const [[{ admins }]] = await db.query(
+      "SELECT COUNT(*) AS admins FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'Admin' AND u.email <> 'admin@helpdesk.com'"
+    );
+    res.json({ status: "ok", admin: admins > 0 });
+  } catch (err) {
+    console.error("Database check failed:", err.message);
+    res.status(503).json({ status: "unavailable", code: err.code || "unknown" });
+  }
+});
+
 app.use("/api", (req, res) => res.status(404).json({ success: false, message: "Route not found" }));
 
 if (page) {
