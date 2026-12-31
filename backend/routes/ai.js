@@ -2,8 +2,10 @@ const express = require("express");
 const router = express.Router();
 const db = require("../config/db");
 const { verifyToken } = require("../middleware/auth");
+const { chatLimit } = require("../middleware/limits");
 
 router.use(verifyToken);
+router.use(chatLimit);
 
 const SYSTEM_PROMPT = `You are the IT Help Desk Assistant for an internal company support system.
 You help employees with:
@@ -138,6 +140,9 @@ router.post("/chat", async (req, res) => {
     if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({ success: false, message: "Message is required" });
     }
+    if (message.length > 4000) {
+      return res.status(400).json({ success: false, message: "That message is too long. Keep it under 4,000 characters." });
+    }
 
     const { text: ticketContextText, tickets } = await buildTicketContext(req.user.id);
 
@@ -148,7 +153,7 @@ router.post("/chat", async (req, res) => {
       : [];
 
     const messages = [
-      ...trimmedHistory.map((h) => ({ role: h.role, content: h.content })),
+      ...trimmedHistory.map((h) => ({ role: h.role, content: h.content.slice(0, 4000) })),
       { role: "user", content: message },
     ];
 

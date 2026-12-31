@@ -21,13 +21,16 @@ export function NotificationProvider({ children }) {
     }
   }, []);
 
-  // Poll every 15 seconds while someone is signed in
+  // Poll every 15 seconds while someone is signed in and looking at the page.
+  // A forgotten background tab would keep the online database awake and use up its free hours.
   useEffect(() => {
     if (!user) { setNotifications([]); setUnreadCount(0); return; }
 
     fetchNotifications();
-    pollRef.current = setInterval(fetchNotifications, 15000);
-    return () => clearInterval(pollRef.current);
+    pollRef.current = setInterval(() => { if (!document.hidden) fetchNotifications(); }, 15000);
+    const onReturn = () => { if (!document.hidden) fetchNotifications(); };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => { clearInterval(pollRef.current); document.removeEventListener("visibilitychange", onReturn); };
   }, [fetchNotifications, user]);
 
   const markAsRead = useCallback(async (id) => {

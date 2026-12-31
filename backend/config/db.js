@@ -63,6 +63,7 @@ function connectWithSqlLogin() {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     pool,
+    connectionTimeout: 30000,
     options: {
       ...(instanceName && !port ? { instanceName } : {}),
       encrypt: true,
@@ -71,11 +72,27 @@ function connectWithSqlLogin() {
   }).connect();
 }
 
+// A free Azure SQL database sleeps when nobody uses it. The first connection wakes it
+// and fails with error 40613 until it is ready, usually within about a minute.
+const isWaking = (err) => [err, err?.originalError].some((e) => e?.number === 40613 || /\b40613\b|is not currently available/i.test(e?.message || ""));
+const WAIT_SECONDS = [3, 5, 10, 15, 20, 20, 20];
+
+async function connectWhenAwake() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await connectWithSqlLogin();
+    } catch (err) {
+      if (!isWaking(err) || attempt >= WAIT_SECONDS.length) throw err;
+      await new Promise((done) => setTimeout(done, WAIT_SECONDS[attempt] * 1000));
+    }
+  }
+}
+
 let connecting = null;
 function getPool() {
   if (!connecting) {
     connecting = Promise.resolve()
-      .then(useWindowsAuth ? connectWithWindows : connectWithSqlLogin)
+      .then(useWindowsAuth ? connectWithWindows : connectWhenAwake)
       .catch((err) => {
         connecting = null; // let the next request try again
         throw err;

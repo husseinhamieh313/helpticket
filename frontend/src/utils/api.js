@@ -1,7 +1,10 @@
 import axios from "axios";
 
+// Online, the same address serves the website and the API. On your PC, the API runs on port 5000.
+const BASE = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? "/api" : "http://localhost:5000/api");
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: BASE,
   withCredentials: true,
 });
 
@@ -24,7 +27,7 @@ api.interceptors.response.use(
       try {
         const refreshToken = localStorage.getItem("refreshToken");
         const res = await axios.post(
-          `${import.meta.env.VITE_API_URL || "http://localhost:5000/api"}/auth/refresh`,
+          `${BASE}/auth/refresh`,
           { refreshToken }
         );
         localStorage.setItem("accessToken", res.data.accessToken);

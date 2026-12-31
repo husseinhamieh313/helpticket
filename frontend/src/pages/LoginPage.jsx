@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Eye, EyeOff, CircleAlert, Headset, LineChart, ShieldCheck, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -6,8 +6,9 @@ import { errorText } from "../lib/format";
 import { Field } from "../components/ui";
 import Door from "../components/Door";
 
-const DEMO_PASSWORD = "Hussein123";
-const ROLES = [
+// Only for your own PC: the online build leaves the demo sign-in and its password out.
+const DEMO_PASSWORD = import.meta.env.DEV ? "Hussein123" : "";
+const ROLES = !import.meta.env.DEV ? [] : [
   { key: "admin", email: "admin@helpdesk.com", label: "Admin", icon: ShieldCheck },
   { key: "agent", email: "agent@helpdesk.com", label: "IT Support Agent", icon: Headset },
   { key: "employee", email: "employee@helpdesk.com", label: "Employee", icon: UserRound },
@@ -22,6 +23,14 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [state, setState] = useState("");
   const [error, setError] = useState("");
+  const [slow, setSlow] = useState(false);
+
+  // A sleeping free server or database can take a minute to answer.
+  useEffect(() => {
+    if (!loading) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   const role = ROLES.find((r) => r.email === form.email.toLowerCase().trim());
 
@@ -66,9 +75,10 @@ export default function LoginPage() {
           </div>
         </div>
         <button type="submit" className="btn primary block big" disabled={loading}>{loading ? "Signing in" : role ? `Sign in as ${role.label}` : "Sign in"}</button>
+        {slow && <p className="muted" role="status">The help desk is waking up. This can take a minute.</p>}
       </form>
       <p className="muted">New here? <Link to="/register" className="linkish">Create an account</Link></p>
-      <div className="field">
+      {ROLES.length > 0 && <div className="field">
         <span className="label">Just looking? Sign in as</span>
         <div className="roles" role="radiogroup" aria-label="Demo account">
           {ROLES.map((r) => (
@@ -77,7 +87,7 @@ export default function LoginPage() {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
     </Door>
   );
 }

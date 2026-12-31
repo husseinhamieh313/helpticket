@@ -1,7 +1,7 @@
 const express = require("express");
 const router  = express.Router();
 const { body, validationResult } = require("express-validator");
-const { v4: uuidv4 } = require("uuid");
+const { randomUUID: uuidv4 } = require("crypto");
 const db = require("../config/db");
 const { verifyToken, authorizeRoles } = require("../middleware/auth");
 
@@ -29,6 +29,12 @@ const BREACH_DEADLINE_SELECT = `
 const RATING_AGG_SELECT = `
   (SELECT CAST(AVG(CAST(tr.rating AS DECIMAL(3,1))) AS DECIMAL(3,1)) FROM ticket_ratings tr WHERE tr.ticket_id = t.id) AS avg_rating,
   (SELECT COUNT(*) FROM ticket_ratings tr WHERE tr.ticket_id = t.id) AS rating_count`;
+
+// ─── HELPER: may this person see this ticket? ────────────────
+const canSee = (user, ticket) =>
+  user.role === "Employee" ? ticket.created_by === user.id
+  : user.role === "IT Support Agent" ? ticket.assigned_to === user.id
+  : true;
 
 // ─── HELPER: insert a ticket_history row ─────────────────────
 async function logHistory(ticketId, actorId, action, fieldName, oldVal, newVal, note) {
@@ -638,11 +644,13 @@ router.post("/:id/comments",
       const internal = role !== "Employee" ? is_internal : false;
 
       const [ticket] = await db.query(
-        "SELECT id, reference_no, created_by FROM tickets WHERE id = ?",
+        "SELECT id, reference_no, created_by, assigned_to FROM tickets WHERE id = ?",
         [req.params.id]
       );
       if (ticket.length === 0)
         return res.status(404).json({ success: false, message: "Ticket not found" });
+      if (!canSee(req.user, ticket[0]))
+        return res.status(403).json({ success: false, message: "Access denied" });
 
       const commentId = uuidv4();
       await db.query(
@@ -694,9 +702,11 @@ router.post("/:id/worklogs",
     try {
       const { minutes, description } = req.body;
 
-      const [ticket] = await db.query("SELECT id FROM tickets WHERE id = ?", [req.params.id]);
+      const [ticket] = await db.query("SELECT id, created_by, assigned_to FROM tickets WHERE id = ?", [req.params.id]);
       if (ticket.length === 0)
         return res.status(404).json({ success: false, message: "Ticket not found" });
+      if (!canSee(req.user, ticket[0]))
+        return res.status(403).json({ success: false, message: "Access denied" });
 
       const logId = uuidv4();
       await db.query(
@@ -727,9 +737,11 @@ router.get("/:id/worklogs",
   authorizeRoles("IT Support Agent", "Admin", "Manager"),
   async (req, res) => {
     try {
-      const [ticket] = await db.query("SELECT id FROM tickets WHERE id = ?", [req.params.id]);
+      const [ticket] = await db.query("SELECT id, created_by, assigned_to FROM tickets WHERE id = ?", [req.params.id]);
       if (ticket.length === 0)
         return res.status(404).json({ success: false, message: "Ticket not found" });
+      if (!canSee(req.user, ticket[0]))
+        return res.status(403).json({ success: false, message: "Access denied" });
 
       let query = `
         SELECT wl.*, u.full_name AS user_name, r.name AS user_role

@@ -1,0 +1,35 @@
+# Hosting settings for Render (https://render.com/docs/blueprint-spec).
+# One free service runs the API and serves the website.
+services:
+  - type: web
+    name: helpticket
+    runtime: node
+    plan: free
+    region: frankfurt # keep it close to the database
+    branch: go-online
+    autoDeployTrigger: commit
+    buildCommand: npm ci --prefix frontend --include=dev && npm run build --prefix frontend && npm ci --prefix backend --omit=dev --omit=optional
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: DB_AUTH
+        value: sql
+      - key: DB_TRUST_CERTIFICATE
+        value: "false"
+      # Render asks for these four when the service is created.
+      - key: DB_SERVER
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

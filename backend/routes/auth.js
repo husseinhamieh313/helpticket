@@ -3,10 +3,11 @@ const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { v4: uuidv4 } = require("uuid");
+const { randomUUID: uuidv4 } = require("crypto");
 const { body, validationResult } = require("express-validator");
 const db = require("../config/db");
 const { verifyToken } = require("../middleware/auth");
+const { loginLimit, registerLimit } = require("../middleware/limits");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 // ─── Helper: generate tokens ───────────────────────────────
@@ -35,6 +36,7 @@ const generateTokens = (user) => {
 // ─── REGISTER ────────────────────────────────────────────────
 router.post(
   "/register",
+  registerLimit,
   [
     body("full_name").trim().notEmpty().withMessage("Full name is required"),
     body("email").isEmail().normalizeEmail().withMessage("Valid email required"),
@@ -89,6 +91,7 @@ router.post(
 // ─── LOGIN ────────────────────────────────────────────────────
 router.post(
   "/login",
+  loginLimit,
   [
     body("email").isEmail().normalizeEmail().withMessage("Valid email required"),
     body("password").notEmpty().withMessage("Password is required"),
@@ -209,7 +212,7 @@ router.post("/refresh", async (req, res) => {
     const [rows] = await db.query(
       `SELECT u.*, r.name AS role_name
        FROM users u JOIN roles r ON u.role_id = r.id
-       WHERE u.id = ?`,
+       WHERE u.id = ? AND u.is_active = 1`,
       [decoded.id]
     );
 

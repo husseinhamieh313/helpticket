@@ -3,7 +3,7 @@ const fs      = require("fs");
 const express = require("express");
 const router  = express.Router({ mergeParams: true });
 const multer  = require("multer");
-const { v4: uuidv4 } = require("uuid");
+const { randomUUID: uuidv4 } = require("crypto");
 const db = require("../config/db");
 const { verifyToken } = require("../middleware/auth");
 
