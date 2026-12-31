@@ -337,7 +337,7 @@ a.go:hover .clip, tr:hover .title { text-decoration: underline; text-underline-o
 .about a { color: inherit; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: 0.12em; }
 .about a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .shout.wide { font-size: clamp(48px, 7.2vw, 104px); }
-.on-wall .words { grid-column: 1 / -1; grid-row: 1; align-self: start; text-align: center; padding-top: 2vh; }
+.words.wide { grid-column: 1 / -1; grid-row: 1; align-self: start; text-align: center; padding-top: 2vh; }
 .deck-room { grid-column: 2; grid-row: 1; align-self: center; width: 420px; height: var(--h); perspective: 1700px; position: relative; z-index: 3; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .deck { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; } /* flat, so it would cut through the tilted cards */
 .cd { pointer-events: auto; position: absolute; inset: 0; will-change: transform; border-radius: 26px; }
@@ -611,7 +611,7 @@ dialog.palette { width: min(580px, calc(100vw - 32px)); margin-top: 12vh; }
   .about { font-size: 22px; }
   .deck-room { grid-column: 1; grid-row: 2; justify-self: center; width: min(420px, calc(100% - 34px)); margin-left: -30px; margin-top: 22px; }
   .track { grid-row: 3; padding-right: 0; }
-  .on-wall .words { padding: 0; }
+  .words.wide { padding: 0; }
   .on-wall .deck-room { margin-top: 0; }
   .cd-in { padding: 24px; }
   .cd .btn { padding: 0 18px; }

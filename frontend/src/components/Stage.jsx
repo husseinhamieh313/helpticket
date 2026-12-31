@@ -138,7 +138,7 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
         gsap.fromTo(el, { x: 900, y: 300, z: 300, rotationY: -70, rotationX: 20, rotation: 14, autoAlpha: 1 }, { ...next, duration: 1.35, ease: "expo.out", delay: 0.1 + (BEHIND - Math.min(k, BEHIND)) * 0.08 });
       } else if (!was) {
         gsap.set(el, wall ? { ...next, z: next.z - 300, autoAlpha: 0 } : { ...pose(k < 0 ? k : k + 1), autoAlpha: 0 });
-        gsap.to(el, { ...next, duration: 0.95, ease: "expo.out" });
+        gsap.to(el, { ...next, duration: 0.95, ease: "expo.out", delay: wall && shown !== "wall" ? 0.4 : 0 }); // after the old words have left
       } else if (!wall && k < 0) {
         if (was.hidden) gsap.set(el, next);
         else {
@@ -228,7 +228,7 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
 
   return (
     <section ref={root} className={`stage${wall ? " on-wall" : ""}`} onPointerMove={lean} aria-label="Active tickets">
-      <div ref={words} className="words" aria-live="polite">
+      <div ref={words} className={`words${shown === "wall" ? " wide" : ""}`} aria-live="polite">
         {about && say && (
           <>
             <p className="a eyebrow">{say.over}</p>
