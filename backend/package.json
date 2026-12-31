@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "copy-from-xampp": "node scripts/copy-from-xampp.js"
+    "copy-from-xampp": "node scripts/copy-from-xampp.js",
+    "load-sample-data": "node scripts/load-sample-data.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

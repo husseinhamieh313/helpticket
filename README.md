@@ -14,6 +14,7 @@ helpdesk/
 │   ├── routes/auth.js     # Register, Login, Logout, /me
 │   ├── server.js          # Entry point
 │   ├── scripts/copy-from-xampp.js # One-time copy of the old MySQL data
+│   ├── scripts/load-sample-data.js # Fresh sample tickets, people and articles
 │   ├── .env.example       # Copy to .env
 │   └── package.json
 │
@@ -83,6 +84,14 @@ npm run copy-from-xampp
 ```
 
 It copies people, tickets, comments, history, work logs, ratings, notifications and articles. XAMPP is only read. People keep their passwords, and ticket numbers carry on from the last one. If SQL Server already holds tickets, articles or added accounts, it stops; add `-- --replace` to overwrite them.
+
+### Fill it with sample data (optional)
+
+```bash
+npm run load-sample-data
+```
+
+It adds 32 tickets with a mix of deadlines, 8 more people and 8 articles. If there are already tickets or articles it stops; add `-- --replace` to back up the database and then replace them. Run it with `--replace` again whenever you want fresh deadlines. New people get the password in the `SAMPLE_PASSWORD` environment variable, or a random one that is shown once.
 
 ### If it cannot connect
 
