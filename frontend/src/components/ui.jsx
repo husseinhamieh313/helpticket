@@ -8,7 +8,7 @@ import Shout from "./Shout";
 
 /** A coloured dot. The status name always stands beside it. */
 export const StatusGlyph = ({ status }) => <i key={status} className="dot-s" aria-hidden="true" style={{ background: STATUS_COLOR[status] || "var(--faint)" }} />;
-export const Status = ({ value }) => <span className="tag"><StatusGlyph status={value} />{value}</span>;
+export const Status = ({ value }) => <span className="tag st" style={{ "--st": STATUS_COLOR[value] || "var(--faint)" }}><StatusGlyph status={value} />{value}</span>;
 export const Priority = ({ value }) => <span className={`tag${value === "Critical" ? " critical" : ""}`}>{value}</span>;
 
 export function Sla({ ticket, now }) {
@@ -17,8 +17,11 @@ export function Sla({ ticket, now }) {
   return <span className={`pill num ${s.tone}`} title={s.text}>{s.brief}</span>;
 }
 
+// Everyone keeps one colour, worked out from their name.
+const SHADES = ["#454b5c", "#2f62d0", "#0a7565", "#a8470f", "#7a3fd1", "#b3263f", "#0b6f8f", "#805300"];
+const shadeOf = (name) => SHADES[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SHADES.length];
 export const Avatar = ({ name = "" }) => (
-  <span className="avatar" aria-hidden="true">{name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?"}</span>
+  <span className="avatar" aria-hidden="true" style={{ "--who": shadeOf(name) }}>{name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?"}</span>
 );
 
 /** Counts up to its value, and from the old value to the new one after a refresh. */
