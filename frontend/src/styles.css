@@ -803,6 +803,7 @@ dialog.palette { width: min(580px, calc(100vw - 32px)); margin-top: 12vh; }
   .board { margin: 0 -14px; padding-inline: 14px; grid-template-columns: repeat(5, 76vw); scroll-snap-type: x mandatory; }
   .col { scroll-snap-align: center; }
   .bulk .owner { width: 100%; }
+  .shell:has(.bulk) .launch { visibility: hidden; }
   .bulk > .icon-btn { position: absolute; right: 12px; top: 6px; }
   .bulk { width: calc(100vw - 24px); bottom: 12px; }
   /* The chart keeps readable text by scrolling instead of shrinking. */
