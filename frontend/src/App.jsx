@@ -9,6 +9,7 @@ import Shell from "./components/Shell";
 import LoginPage from "./pages/LoginPage";
 
 const RegisterPage       = lazy(() => import("./pages/RegisterPage"));
+const SetupPage          = lazy(() => import("./pages/SetupPage"));
 const DashboardPage      = lazy(() => import("./pages/DashboardPage"));
 const TicketListPage     = lazy(() => import("./pages/TicketListPage"));
 const CreateTicketPage   = lazy(() => import("./pages/CreateTicketPage"));
@@ -46,6 +47,7 @@ export default function App() {
               <Routes>
                 <Route path="/login"    element={<PublicRoute><LoginPage /></PublicRoute>} />
                 <Route path="/register" element={<PublicRoute><RegisterPage /></PublicRoute>} />
+                <Route path="/setup"    element={<Suspense fallback={null}><SetupPage /></Suspense>} />
                 <Route element={<PrivateRoute><Shell /></PrivateRoute>}>
                   <Route path="/dashboard"     element={<DashboardPage />} />
                   <Route path="/tickets"       element={<TicketListPage />} />

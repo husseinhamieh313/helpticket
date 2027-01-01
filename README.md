@@ -135,7 +135,7 @@ Open [this Vercel link](https://vercel.com/new/clone?repository-url=https%3A%2F%
 
 - Vercel copies this branch into a new repository, `helpticket-online`. Push there to update the site.
 - **Role buttons:** anyone with the link can sign in as the demo Admin, Agent, Employee or Manager. These accounts can work on tickets, but can't delete things, change people or edit articles. Turn them off with `DEMO_LOGIN=false` in Vercel's environment variables.
-- **Your own Admin (optional):** set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment variables and redeploy.
+- **Your own accounts:** a private one-time link opens `/setup`, where you choose the sign-in for each role (`backend/config/owner.js`). Or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment variables and redeploy, for an Admin only.
 - Session keys come from `JWT_SECRET` and `JWT_REFRESH_SECRET` if you set them, otherwise from the database password.
 - Vercel's free plan is for non-commercial use.
 - The online database is PostgreSQL, not SQL Server, so SSMS can't open it. Your PC keeps using SQL Server, and the two databases are separate.

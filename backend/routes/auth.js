@@ -8,6 +8,7 @@ const { body, validationResult } = require("express-validator");
 const db = require("../config/db");
 const secrets = require("../config/secrets");
 const demo = require("../config/demo");
+const owner = require("../config/owner");
 const { verifyToken } = require("../middleware/auth");
 const { loginLimit, registerLimit, demoLimit } = require("../middleware/limits");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
@@ -215,6 +216,65 @@ router.post("/demo", demoLimit, async (req, res) => {
     return res.status(500).json({ success: false, message: "Server error" });
   }
 });
+
+// ─── THE OWNER'S OWN ACCOUNTS (private one-time link) ─────────
+const ownerLink = async (req, res, next) => {
+  if (!owner.isOwner(req.body.code)) return res.status(403).json({ success: false, message: "This link isn't valid or has expired." });
+  try {
+    const [admins] = await db.query(
+      "SELECT u.id FROM users u JOIN roles r ON u.role_id = r.id WHERE r.name = 'Admin' AND u.email <> 'admin@helpdesk.com'"
+    );
+    if (admins.length) return res.status(410).json({ success: false, message: "This link was already used. Sign in with the accounts you made." });
+  } catch (err) {
+    console.error("Owner link error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+  next();
+};
+
+router.post("/owner/check", registerLimit, ownerLink, (req, res) => res.json({ success: true }));
+
+router.post(
+  "/owner",
+  registerLimit,
+  ownerLink,
+  [
+    body("accounts").isArray({ min: owner.ROLES.length, max: owner.ROLES.length }),
+    body("accounts.*.role").isIn(owner.ROLES),
+    body("accounts.*.email").isEmail().normalizeEmail(),
+    body("accounts.*.password").isString().isLength({ min: 8 }).matches(/[A-Z]/).matches(/[0-9]/),
+  ],
+  async (req, res) => {
+    if (!validationResult(req).isEmpty()) {
+      return res.status(400).json({ success: false, message: "Each account needs an email, and a password of at least 8 characters with an uppercase letter and a number." });
+    }
+    const { accounts } = req.body;
+    const emails = accounts.map((a) => a.email);
+    if (new Set(emails).size !== emails.length || new Set(accounts.map((a) => a.role)).size !== accounts.length) {
+      return res.status(400).json({ success: false, message: "Use a different email for each account. Gmail treats dots and +words as the same address." });
+    }
+    try {
+      for (const { email } of accounts) {
+        const [taken] = await db.query("SELECT id FROM users WHERE email = ?", [email]);
+        if (taken.length) return res.status(409).json({ success: false, message: `${email} already has an account. Use another email.` });
+      }
+      const ready = await Promise.all(accounts.map(async (a) => ({ ...a, hash: await bcrypt.hash(a.password, 10) })));
+      await db.transaction(async (query) => {
+        for (const { role, email, hash } of ready) {
+          await query(
+            `INSERT INTO users (id, full_name, email, password_hash, role_id, department)
+             SELECT ?, ?, ?, ?, id, 'IT' FROM roles WHERE name = ?`,
+            [uuidv4(), `Site ${role}`, email, hash, role]
+          );
+        }
+      });
+      return res.status(201).json({ success: true });
+    } catch (err) {
+      console.error("Owner accounts error:", err);
+      return res.status(500).json({ success: false, message: "Server error" });
+    }
+  }
+);
 
 // ─── REFRESH TOKEN ────────────────────────────────────────────
 router.post("/refresh", async (req, res) => {
