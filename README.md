@@ -134,7 +134,7 @@ The site and API run on [Vercel](https://vercel.com), the database on [Neon](htt
 Open [this Vercel link](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhusseinhamieh313%2Fhelpticket%2Ftree%2Fgo-online&project-name=helpticket&repository-name=helpticket-online&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D), sign in with GitHub, add the Neon database on its free plan, and deploy. The first build creates the tables and the sample data.
 
 - Vercel copies this branch into a new repository, `helpticket-online`. Push there to update the site.
-- **Role buttons:** anyone with the link can sign in as the demo Admin, Agent, Employee or Manager. These accounts can work on tickets, but can't delete things, change people or edit articles. Turn them off with `DEMO_LOGIN=false` in Vercel's environment variables.
+- **Role buttons:** anyone with the link can sign in as the demo Admin, Agent, Employee or Manager. These accounts can work on tickets, but can't delete things, change people, or write or edit articles. Turn them off with `DEMO_LOGIN=false` in Vercel's environment variables.
 - **Your own accounts:** a private one-time link opens `/setup`, where you choose the sign-in for each role (`backend/config/owner.js`). Or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the environment variables and redeploy, for an Admin only.
 - Session keys come from `JWT_SECRET` and `JWT_REFRESH_SECRET` if you set them, otherwise from the database password.
 - Vercel's free plan is for non-commercial use.

@@ -73,6 +73,7 @@ const startSession = async (req, res, user) => {
       role_id: user.role_id,
       department: user.department,
       avatar_url: user.avatar_url,
+      demo: demo.isDemo(user.email),
     },
   });
 };
@@ -347,7 +348,7 @@ router.get("/me", verifyToken, async (req, res) => {
       return res.status(404).json({ success: false, message: "User not found" });
     }
 
-    return res.json({ success: true, user: rows[0] });
+    return res.json({ success: true, user: { ...rows[0], demo: demo.isDemo(rows[0].email) } });
   } catch (err) {
     console.error("Me error:", err);
     return res.status(500).json({ success: false, message: "Server error" });

@@ -38,7 +38,7 @@ const verifyToken = async (req, res, next) => {
     return res.status(500).json({ success: false, message: "Server error" });
   }
   if (req.user.demo && demo.isBlocked(req.method, req.baseUrl + req.path)) {
-    return res.status(403).json({ success: false, message: "The demo accounts can't delete things, change people or edit articles." });
+    return res.status(403).json({ success: false, message: "The demo accounts can't delete things, change people, or write or edit articles." });
   }
   next();
 };

@@ -16,7 +16,8 @@ export default function KnowledgeBasePage() {
   const { user } = useAuth();
   const { toast, confirm } = useFeedback();
   const admin = user.role === "Admin";
-  const canManage = admin || user.role === "IT Support Agent";
+  const staff = admin || user.role === "IT Support Agent";
+  const canManage = staff && !user.demo; // the server refuses article changes from the public demo accounts
 
   const [articles, setArticles] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -127,7 +128,7 @@ export default function KnowledgeBasePage() {
       </div>
       <Head title={open.title}>{metaOf(open)}</Head>
       <section className="panel pad stack" style={{ gap: 18 }}>
-        {(open.category_name || stateOf(open)) && <div className="row">{open.category_name && <span className="chip">{open.category_name}</span>}{canManage && stateOf(open) && <span className="chip">{stateOf(open)}</span>}</div>}
+        {(open.category_name || stateOf(open)) && <div className="row">{open.category_name && <span className="chip">{open.category_name}</span>}{staff && stateOf(open) && <span className="chip">{stateOf(open)}</span>}</div>}
         <p className="reading pre">{open.body}</p>
       </section>
     </motion.article>
@@ -153,7 +154,7 @@ export default function KnowledgeBasePage() {
                 <Thing category={a.category_name} />
                 <h3>{a.title}</h3>
                 <p>{a.body}</p>
-                <span className="row wrap small muted" style={{ marginTop: "auto", paddingTop: 6 }}>{a.category_name && <span className="chip">{a.category_name}</span>}{canManage && stateOf(a) && <span className="chip">{stateOf(a)}</span>}<span className="push">{plural(a.view_count || 0, "view")}</span></span>
+                <span className="row wrap small muted" style={{ marginTop: "auto", paddingTop: 6 }}>{a.category_name && <span className="chip">{a.category_name}</span>}{staff && stateOf(a) && <span className="chip">{stateOf(a)}</span>}<span className="push">{plural(a.view_count || 0, "view")}</span></span>
               </button>
             </li>
           ))}
