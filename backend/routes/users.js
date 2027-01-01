@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const { randomUUID: uuidv4 } = require("crypto");
 const { body, validationResult } = require("express-validator");
 const db = require("../config/db");
+const { hideEmail } = require("../config/demo");
 const { verifyToken, authorizeRoles } = require("../middleware/auth");
 
 router.use(verifyToken);
@@ -20,7 +21,7 @@ router.get("/", async (req, res) => {
       FROM users u
       JOIN roles r ON u.role_id = r.id
       ORDER BY u.created_at DESC`);
-    return res.json({ success: true, users });
+    return res.json({ success: true, users: req.user.demo ? users.map((u) => ({ ...u, email: hideEmail(u.email) })) : users });
   } catch (err) {
     console.error("List users error:", err);
     return res.status(500).json({ success: false, message: "Server error" });

@@ -6,8 +6,10 @@ const jwt = require("jsonwebtoken");
 const { randomUUID: uuidv4 } = require("crypto");
 const { body, validationResult } = require("express-validator");
 const db = require("../config/db");
+const secrets = require("../config/secrets");
+const demo = require("../config/demo");
 const { verifyToken } = require("../middleware/auth");
-const { loginLimit, registerLimit } = require("../middleware/limits");
+const { loginLimit, registerLimit, demoLimit } = require("../middleware/limits");
 require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 
 // ─── Helper: generate tokens ───────────────────────────────
@@ -20,17 +22,58 @@ const generateTokens = (user) => {
     full_name: user.full_name,
   };
 
-  const accessToken = jwt.sign(payload, process.env.JWT_SECRET, {
+  const accessToken = jwt.sign(payload, secrets.access, {
     expiresIn: process.env.JWT_EXPIRES_IN || "1d",
   });
 
   const refreshToken = jwt.sign(
-    { id: user.id },
-    process.env.JWT_REFRESH_SECRET,
+    { id: user.id, jti: uuidv4() }, // jti keeps two sign-ins in the same second apart
+    secrets.refresh,
     { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || "7d" }
   );
 
   return { accessToken, refreshToken };
+};
+
+// ─── Helper: sign a checked user in ─────────────────────────
+const startSession = async (req, res, user) => {
+  const { accessToken, refreshToken } = generateTokens(user);
+
+  // Store refresh token
+  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  await db.query(
+    `INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)`,
+    [user.id, refreshToken, expiresAt]
+  );
+
+  // Update last login
+  await db.query(
+    `UPDATE users SET last_login = SYSUTCDATETIME() WHERE id = ?`,
+    [user.id]
+  );
+
+  // Log activity
+  await db.query(
+    `INSERT INTO activity_logs (id, user_id, action, ip_address)
+     VALUES (NEWID(), ?, 'USER_LOGIN', ?)`,
+    [user.id, req.ip || "unknown"]
+  );
+
+  return res.status(200).json({
+    success: true,
+    message: "Login successful",
+    accessToken,
+    refreshToken,
+    user: {
+      id: user.id,
+      full_name: user.full_name,
+      email: user.email,
+      role: user.role_name,
+      role_id: user.role_id,
+      department: user.department,
+      avatar_url: user.avatar_url,
+    },
+  });
 };
 
 // ─── REGISTER ────────────────────────────────────────────────
@@ -143,43 +186,7 @@ router.post(
         });
       }
 
-      const { accessToken, refreshToken } = generateTokens(user);
-
-      // Store refresh token
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-      await db.query(
-        `INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)`,
-        [user.id, refreshToken, expiresAt]
-      );
-
-      // Update last login
-      await db.query(
-        `UPDATE users SET last_login = SYSUTCDATETIME() WHERE id = ?`,
-        [user.id]
-      );
-
-      // Log activity
-      await db.query(
-        `INSERT INTO activity_logs (id, user_id, action, ip_address)
-         VALUES (NEWID(), ?, 'USER_LOGIN', ?)`,
-        [user.id, req.ip || "unknown"]
-      );
-
-      return res.status(200).json({
-        success: true,
-        message: "Login successful",
-        accessToken,
-        refreshToken,
-        user: {
-          id: user.id,
-          full_name: user.full_name,
-          email: user.email,
-          role: user.role_name,
-          role_id: user.role_id,
-          department: user.department,
-          avatar_url: user.avatar_url,
-        },
-      });
+      return await startSession(req, res, user);
     } catch (err) {
       console.error("Login error:", err);
       return res.status(500).json({
@@ -190,6 +197,25 @@ router.post(
   }
 );
 
+// ─── DEMO SIGN-IN (public site only) ──────────────────────────
+router.get("/demo", (req, res) => res.json({ success: true, enabled: demo.enabled }));
+
+router.post("/demo", demoLimit, async (req, res) => {
+  const email = Object.hasOwn(demo.ACCOUNTS, req.body.role) ? demo.ACCOUNTS[req.body.role] : null;
+  if (!demo.enabled || !email) return res.status(404).json({ success: false, message: "Route not found" });
+  try {
+    const [[user]] = await db.query(
+      `SELECT u.*, r.name AS role_name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.email = ? AND u.is_active = 1`,
+      [email]
+    );
+    if (!user) return res.status(404).json({ success: false, message: "That demo account isn't available." });
+    return await startSession(req, res, user);
+  } catch (err) {
+    console.error("Demo login error:", err);
+    return res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
 // ─── REFRESH TOKEN ────────────────────────────────────────────
 router.post("/refresh", async (req, res) => {
   const { refreshToken } = req.body;
@@ -198,7 +224,7 @@ router.post("/refresh", async (req, res) => {
   }
 
   try {
-    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    const decoded = jwt.verify(refreshToken, secrets.refresh);
 
     const [tokens] = await db.query(
       `SELECT * FROM refresh_tokens WHERE token = ? AND expires_at > SYSUTCDATETIME()`,

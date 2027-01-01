@@ -6,7 +6,8 @@
 // The hosting service also runs it with --if-needed before every start: the first start
 // prepares the database, and later starts find the tables and move on.
 //
-// It uses DATABASE_URL (or the DB_* settings for SQL Server) and needs two more, ADMIN_EMAIL and ADMIN_PASSWORD.
+// It uses DATABASE_URL (or the DB_* settings for SQL Server) and, if set, ADMIN_EMAIL and ADMIN_PASSWORD
+// to add your own Admin.
 // LOAD_SAMPLE_DATA=true also adds the sample tickets, people and articles, once.
 // If the tables are already there, it only adds the first Admin when there is none.
 const fs = require("fs");
@@ -57,6 +58,7 @@ async function addAdmin() {
 
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || "";
+  if (!email && !password) return console.log("No ADMIN_EMAIL and ADMIN_PASSWORD set, so there is only the demo Admin.");
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("No Admin yet. Set ADMIN_EMAIL to the email the first Admin signs in with, then restart.");
   // The same rule as the app's own sign-up form
   if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password)) {

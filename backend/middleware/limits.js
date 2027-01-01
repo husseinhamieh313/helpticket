@@ -26,6 +26,12 @@ const registerLimit = rateLimit({
   handler: tooMany("Too many new accounts from here. Try again in an hour."),
 });
 
+const demoLimit = rateLimit({
+  windowMs: minutes(15),
+  limit: 60,
+  handler: tooMany("Too many demo sign-ins from here. Try again in 15 minutes."),
+});
+
 // Chat answers can cost money once an API key is set.
 const chatLimit = rateLimit({
   windowMs: minutes(10),
@@ -34,4 +40,4 @@ const chatLimit = rateLimit({
   handler: tooMany("You've sent a lot of messages. Try again in a few minutes."),
 });
 
-module.exports = { loginLimit: [perVisitor, perAccount], registerLimit, chatLimit };
+module.exports = { loginLimit: [perVisitor, perAccount], registerLimit, demoLimit, chatLimit };

@@ -2,8 +2,8 @@
 // The routes are written for SQL Server, so toPostgres() rewrites the few parts that differ.
 const { Pool, types } = require("pg");
 
-const url = new URL(process.env.DATABASE_URL);
-// Render's own database is reached over its private network, by a short name such as dpg-abc123-a.
+const url = new URL(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+// A short name without dots is a database on the same private network.
 // Every other address goes over the internet, so it must be encrypted.
 const local = !url.hostname.includes(".") || url.hostname === "127.0.0.1";
 url.searchParams.delete("sslmode"); // set below, always with a checked certificate
@@ -15,12 +15,15 @@ types.setTypeParser(types.builtins.NUMERIC, Number);
 const pool = new Pool({
   connectionString: url.toString(),
   ssl: local ? false : { rejectUnauthorized: true },
-  max: 10,
-  idleTimeoutMillis: 30000,
+  max: 5,
+  idleTimeoutMillis: 5000,
   connectionTimeoutMillis: 30000, // a sleeping database needs a moment to wake
 });
 // The database closes idle connections when it goes to sleep. The next query opens a new one.
 pool.on("error", (err) => console.warn(`Idle database connection closed: ${err.message}`));
+
+// Vercel pauses the app between visits. This closes idle connections before it does.
+if (process.env.VERCEL) require("@vercel/functions").attachDatabasePool(pool);
 
 function rewrite(sql) {
   let limit = "";

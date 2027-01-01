@@ -25,8 +25,8 @@ export function AuthProvider({ children }) {
 
   // onAccepted runs after the password is accepted and before the app opens,
   // so the sign-in page can finish its animation.
-  const login = async (email, password, onAccepted) => {
-    const res = await api.post("/auth/login", { email, password });
+  const enter = async (request, onAccepted) => {
+    const res = await request;
     const { accessToken, refreshToken, user } = res.data;
     localStorage.setItem("accessToken", accessToken);
     localStorage.setItem("refreshToken", refreshToken);
@@ -34,6 +34,8 @@ export function AuthProvider({ children }) {
     setUser(user);
     return user;
   };
+  const login = (email, password, onAccepted) => enter(api.post("/auth/login", { email, password }), onAccepted);
+  const loginDemo = (role, onAccepted) => enter(api.post("/auth/demo", { role }), onAccepted);
 
   const register = async (data) => {
     const res = await api.post("/auth/register", data);
@@ -50,7 +52,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, loginDemo, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -21,7 +21,7 @@ api.interceptors.response.use(
   async (error) => {
     const original = error.config;
     // A 401 from sign-in means a wrong password, not an expired session.
-    const signingIn = original?.url?.startsWith("/auth/login");
+    const signingIn = original?.url?.match(/^\/auth\/(login|demo)/);
     if (error.response?.status === 401 && !original._retry && !signingIn) {
       original._retry = true;
       try {

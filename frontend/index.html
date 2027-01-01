@@ -6,10 +6,8 @@
     <meta name="theme-color" content="#d92b1c" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23d92b1c'/%3E%3Cpath d='M11 8.5v15M21 8.5v15M11 16h10' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E" />
     <title>HelpDesk</title>
-    <script>
-      // Set the saved theme before the first paint, so the page never flashes.
-      try { document.documentElement.dataset.theme = localStorage.getItem("tone") || "light"; } catch {}
-    </script>
+    <!-- Sets the saved theme before the first paint, so the page never flashes -->
+    <script src="/theme.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -5,20 +5,10 @@ const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const db = require("./config/db");
+require("./config/secrets"); // stops here if the session keys are not safe
 require("dotenv").config({ path: path.resolve(__dirname, ".env") });
 
 const online = process.env.NODE_ENV === "production";
-
-// Online, a guessable secret would let anyone sign in as anyone.
-if (online) {
-  for (const name of ["JWT_SECRET", "JWT_REFRESH_SECRET"]) {
-    const value = process.env[name] || "";
-    if (value.length < 32 || value.startsWith("change_")) {
-      console.error(`❌ Set ${name} to a long random value (32 characters or more) before going online.`);
-      process.exit(1);
-    }
-  }
-}
 
 const app = express();
 
@@ -99,10 +89,15 @@ app.use((err, req, res, next) => {
   res.status(status).json({ success: false, message: status === 500 ? "Internal server error" : "Bad request" });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`✅ HelpDesk API running on port ${PORT}`);
-  db.query("SELECT TOP 1 id FROM roles")
-    .then(() => console.log(`✅ Connected to ${db.describe()}`))
-    .catch((err) => console.error(`❌ Cannot use ${db.describe()}: ${err.message}\n   Online, check DATABASE_URL. On your PC, check DB_SERVER and DB_AUTH in backend/.env, and that helpdesk_schema.sql has been run in SSMS.`));
-});
+// On Vercel, api/index.js imports the app and no port is opened.
+if (require.main === module) {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => {
+    console.log(`✅ HelpDesk API running on port ${PORT}`);
+    db.query("SELECT TOP 1 id FROM roles")
+      .then(() => console.log(`✅ Connected to ${db.describe()}`))
+      .catch((err) => console.error(`❌ Cannot use ${db.describe()}: ${err.message}\n   Online, check DATABASE_URL. On your PC, check DB_SERVER and DB_AUTH in backend/.env, and that helpdesk_schema.sql has been run in SSMS.`));
+  });
+}
+
+module.exports = app;
