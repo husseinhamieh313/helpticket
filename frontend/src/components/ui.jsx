@@ -8,8 +8,14 @@ import Shout from "./Shout";
 
 /** A coloured dot. The status name always stands beside it. */
 export const StatusGlyph = ({ status }) => <i key={status} className="dot-s" aria-hidden="true" style={{ background: STATUS_COLOR[status] || "var(--faint)" }} />;
-export const Status = ({ value }) => <span className="tag"><StatusGlyph status={value} />{value}</span>;
-export const Priority = ({ value }) => <span className={`tag${value === "Critical" ? " critical" : ""}`}>{value}</span>;
+export const Status = ({ value }) => <span className="tag st" style={{ "--st": STATUS_COLOR[value] || "var(--faint)" }}><StatusGlyph status={value} />{value}</span>;
+const LEVEL = { Low: 1, Medium: 2, High: 3, Critical: 4 };
+/** Four bars, like signal strength. The word always stands beside them. */
+export const Priority = ({ value }) => (
+  <span className={`tag pr${value === "Critical" ? " critical" : ""}`}>
+    <span className="level" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i key={n} className={n <= (LEVEL[value] || 0) ? "on" : ""} />)}</span>{value}
+  </span>
+);
 
 export function Sla({ ticket, now }) {
   const s = slaState(ticket, now);
@@ -18,10 +24,10 @@ export function Sla({ ticket, now }) {
 }
 
 // Everyone keeps one colour, worked out from their name.
-const SHADES = ["#22252e", "#2f62d0", "#0a7565", "#a8470f", "#7a3fd1"];
+const SHADES = ["#454b5c", "#2f62d0", "#0a7565", "#a8470f", "#7a3fd1", "#b3263f", "#0b6f8f", "#805300"];
 const shadeOf = (name) => SHADES[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % SHADES.length];
 export const Avatar = ({ name = "" }) => (
-  <span className="avatar" aria-hidden="true" style={{ background: shadeOf(name) }}>
+  <span className="avatar" aria-hidden="true" style={{ "--who": shadeOf(name) }}>
     {name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2) || "?"}
   </span>
 );

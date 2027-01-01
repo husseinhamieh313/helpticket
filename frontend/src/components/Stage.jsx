@@ -5,7 +5,8 @@ import { Observer } from "gsap/Observer";
 import { ArrowLeft, ArrowRight, CircleCheck, Layers, Rows3 } from "lucide-react";
 import { plural, slaState, useMedia } from "../lib/format";
 import { still } from "../lib/motion";
-import { Avatar, Thing } from "./ui";
+import { Handoff } from "./People";
+import { Thing } from "./ui";
 import { Letters } from "./Shout";
 import { setWash } from "./Wash";
 
@@ -255,9 +256,9 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
                 <div className="cd-in">
                   <div className="cd-top"><span className="kind-of"><Thing category={t.category} />{t.category}</span><span>{t.priority}</span></div>
                   <h2>{live ? <Link to={`/tickets/${t.id}`} draggable="false">{t.title}</Link> : t.title}</h2>
-                  <div className="quote"><div className="row"><Avatar name={t.created_by_name} /><b className="clip">{t.created_by_name}</b></div><p>{t.description}</p></div>
+                  <div className="quote"><Handoff ticket={t} /><p>{t.description}</p></div>
                   <div className="row acts">
-                    {staff && <button type="button" className="btn primary" disabled={!live || saving} onClick={resolve}><CircleCheck size={18} />{live && saving ? "Saving" : "Mark as resolved"}</button>}
+                    {staff && <button type="button" className="btn primary solve" disabled={!live || saving} onClick={resolve}><CircleCheck size={18} />{live && saving ? "Saving" : "Mark as resolved"}</button>}
                     <button type="button" className={`btn${staff ? "" : " primary"}`} disabled={!live} onClick={() => navigate(`/tickets/${t.id}#reply`)}>Reply</button>
                   </div>
                   {!live && t.id !== leaving && <button type="button" className="cover" tabIndex={wall ? 0 : -1} onClick={() => open(t.id)}><span className="sr">Show {t.title}</span></button>}

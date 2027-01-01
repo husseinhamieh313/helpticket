@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Star } from "lucide-react";
+import { ArrowRight, Star } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
-import { ago, errorText, isActive, isStaffLead, plural, useNow } from "../lib/format";
-import { Avatar, Count, Status, Thing } from "../components/ui";
+import { errorText, isActive, isStaffLead, plural, useNow } from "../lib/format";
+import { TimeBlock } from "../components/TicketRow";
+import { Avatar, Count, Status } from "../components/ui";
 import Solved from "../components/Solved";
 import Stage from "../components/Stage";
 
@@ -54,15 +55,15 @@ export default function DashboardPage() {
         <div className="dash">
         <Solved tickets={tickets} />
         <section className="panel">
-          <header><h2>Newest</h2><Link className="linkish push" to="/tickets">All tickets</Link></header>
+          <header><h2>Newest</h2><Link className="btn sm push" to="/tickets">All tickets<ArrowRight size={16} className="go-on" /></Link></header>
           <ul className="lines">
             {tickets.slice(0, 5).map((t) => (
               <li key={t.id}>
                 <Link className="go newest" to={`/tickets/${t.id}`}>
-                  <Thing category={t.category} />
+                  <TimeBlock ticket={t} now={now} />
                   <span style={{ minWidth: 0 }}>
                     <span className="clip title" style={{ display: "block" }}>{t.title}</span>
-                    <span className="small muted">{t.created_by_name}, {ago(t.created_at)}</span>
+                    <span className="pass small muted"><Avatar name={t.created_by_name} /><span className="clip">{t.created_by_name}</span><ArrowRight size={14} aria-label="to" />{t.assigned_to_name ? <><Avatar name={t.assigned_to_name} /><span className="clip">{t.assigned_to_name}</span></> : "nobody yet"}</span>
                   </span>
                   <Status value={t.status} />
                 </Link>

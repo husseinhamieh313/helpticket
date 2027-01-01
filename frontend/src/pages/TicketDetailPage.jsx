@@ -9,6 +9,7 @@ import { ago, day, dueDay, errorText, isActive, isStaffLead, minutes, plural, sl
 import { actionOf, Change, totalMinutes } from "../lib/history";
 import { EASE, quick } from "../lib/motion";
 import { Avatar, Empty, Field, Loading, Priority, Status, Tabs } from "../components/ui";
+import { OwnerPicker, Person } from "../components/People";
 import RatingModal from "../components/RatingModal";
 import Shout from "../components/Shout";
 import { Hero } from "../components/Wash";
@@ -178,7 +179,6 @@ export default function TicketDetailPage() {
               <>
                 <h2 style={{ marginBottom: 8 }}>What happened</h2>
                 <p className="pre" style={{ maxWidth: "64ch", fontSize: 17 }}>{ticket.description}</p>
-                <p className="small muted" style={{ marginTop: 10 }}>From {ticket.created_by_name}, {ago(ticket.created_at)}</p>
                 {editing && <p className="small muted" style={{ marginTop: 12 }}>The title and description are fixed once a ticket is assigned.</p>}
               </>
             )}
@@ -285,6 +285,14 @@ export default function TicketDetailPage() {
         </section>
 
         <aside>
+          {!(editing && !employee) && (
+            <section className="panel pad chain" aria-label="Who it belongs to">
+              <Person label={`Sent by, ${ago(ticket.created_at)}`} name={ticket.created_by_name} you={ticket.created_by_id === user.id} />
+              {lead && isActive(ticket) ? <OwnerPicker agents={meta.agents} value={ticket.assigned_to_id} name={ticket.assigned_to_name} label={assigned ? "Working on it" : "Needs someone"} none="Choose someone" canClear busy={saving}
+                onPick={(a) => apply({ assigned_to: a?.id || "" }, a ? `${a.full_name} has ${ticket.reference_no} now` : `${ticket.reference_no} is with nobody`)} />
+                : <Person label={isActive(ticket) ? "Working on it" : "Solved by"} name={ticket.assigned_to_name} you={assigned && ticket.assigned_to_id === user.id} />}
+            </section>
+          )}
           <form id="edit-ticket" className="panel pad" onSubmit={save}>
             {editing && !employee ? (
               <div className="stack">
@@ -304,7 +312,6 @@ export default function TicketDetailPage() {
               <dl className="facts">
                 <div><dt>Status</dt><dd><Status value={ticket.status} /></dd></div>
                 <div><dt>Priority</dt><dd><Priority value={ticket.priority} /></dd></div>
-                <div><dt>Assigned to</dt><dd>{ticket.assigned_to_name ? <span className="row"><Avatar name={ticket.assigned_to_name} />{ticket.assigned_to_name}</span> : "Nobody yet"}</dd></div>
                 {isActive(ticket) && ticket.sla_deadline && <div><dt>Deadline</dt><dd>{stamp(ticket.sla_deadline)}</dd></div>}
                 {ticket.due_date && <div><dt>Due date</dt><dd>{day(`${dueDay(ticket.due_date)}T00:00:00`)}</dd></div>}
                 {ticket.resolved_at && <div><dt>Resolved</dt><dd>{stamp(ticket.resolved_at)}</dd></div>}
@@ -312,7 +319,7 @@ export default function TicketDetailPage() {
               </dl>
             )}
             {!editing && !employee && isActive(ticket) && resolved && (
-              <button type="button" className="btn primary block tall" disabled={saving} onClick={() => apply({ status_id: String(resolved.id) }, `${ticket.reference_no} resolved`)}><CircleCheck size={18} />{saving ? "Saving" : "Mark as resolved"}</button>
+              <button type="button" className="btn primary solve block tall" disabled={saving} onClick={() => apply({ status_id: String(resolved.id) }, `${ticket.reference_no} resolved`)}><CircleCheck size={18} />{saving ? "Saving" : "Mark as resolved"}</button>
             )}
           </form>
           {ticket.status === "Resolved" && (

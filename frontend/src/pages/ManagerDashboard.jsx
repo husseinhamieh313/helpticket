@@ -9,6 +9,7 @@ import { ago, errorText, plural } from "../lib/format";
 import { quick } from "../lib/motion";
 import { Avatar, Empty, Head, Loading, Priority, Segmented, Thing } from "../components/ui";
 import ManageUsersPanel from "../components/ManageUsersPanel";
+import { OwnerPicker } from "../components/People";
 
 const loadOf = (n) => (n === 0 ? ["Free", ""] : n <= 3 ? ["Has room", ""] : n <= 6 ? ["Busy", "busy"] : ["Overloaded", "full"]);
 
@@ -75,10 +76,7 @@ export default function ManagerDashboard() {
                             <span className="push"><Priority value={t.priority} /></span>
                           </div>
                           <div className="row wrap">
-                            <select className="input" style={{ flex: "1 1 170px", width: "auto" }} aria-label={`Agent for ${t.reference_no}`} value={p.agent || ""} onChange={(e) => pick(t.id, { agent: e.target.value })}>
-                              <option value="">Choose an agent</option>
-                              {agents.map((a) => <option key={a.id} value={a.id}>{a.full_name} ({Number(a.active_count) || 0} active)</option>)}
-                            </select>
+                            <OwnerPicker agents={agents} value={p.agent} name={agents.find((a) => String(a.id) === String(p.agent))?.full_name} label="Hand to" none="Choose an agent" what={t.reference_no} onPick={(a) => pick(t.id, { agent: a.id })} />
                             {p.agent && <input className="input" style={{ flex: "1 1 170px", width: "auto" }} aria-label="Note" placeholder="Note (optional)" value={p.note || ""} onChange={(e) => pick(t.id, { note: e.target.value })} />}
                             <button type="button" className="btn primary" disabled={!p.agent || busy === t.id} onClick={() => assign(t)}>{busy === t.id ? "Assigning" : "Assign"}</button>
                           </div>
