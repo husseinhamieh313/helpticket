@@ -19,12 +19,12 @@ export function Letters({ lines, label }) {
 }
 
 /** Giant words that roll in, and roll again whenever `id` changes. */
-export default function Shout({ as: Tag = "p", lines, label, id, className = "", delay = 0.1 }) {
+export default function Shout({ as: Tag = "p", lines, label, id, className = "", tone, delay = 0.1 }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     if (still()) return undefined;
     const run = gsap.fromTo(ref.current.querySelectorAll(".ch > i"), { yPercent: 112 }, { yPercent: 0, duration: 0.95, ease: "expo.out", stagger: { amount: 0.28 }, delay });
     return () => { run.progress(1).kill(); };
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Tag ref={ref} className={`shout ${className}`}><Letters lines={lines} label={label} /></Tag>;
+  return <Tag ref={ref} data-t={tone} className={`shout ${className}`}><Letters lines={lines} label={label} /></Tag>;
 }

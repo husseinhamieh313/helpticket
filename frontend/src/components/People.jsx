@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, UserPlus, UserMinus } from "lucide-react";
+import { Check, ChevronDown, UserPlus, UserMinus } from "lucide-react";
 import { plural } from "../lib/format";
 import { Avatar } from "./ui";
 
@@ -12,17 +12,6 @@ export function Person({ label, name, you, none = "Nobody yet" }) {
       {name ? <Avatar key={name} name={name} /> : <span className="avatar hole" aria-hidden="true"><UserPlus size={17} /></span>}
       <span className="who-is"><span className="by">{label}</span><b className="clip">{name ? (you ? "You" : name) : none}</b></span>
     </span>
-  );
-}
-
-/** Who a ticket came from and who has it now. Pass `owner` to put a button in the second place. */
-export function Handoff({ ticket, me, owner }) {
-  return (
-    <div className="handoff">
-      <Person label="From" name={ticket.created_by_name} you={me && ticket.created_by_id === me} />
-      <ArrowRight className="to" size={17} aria-hidden="true" />
-      {owner || <Person label="With" name={ticket.assigned_to_name} you={me && ticket.assigned_to_id === me} />}
-    </div>
   );
 }
 

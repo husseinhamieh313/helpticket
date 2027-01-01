@@ -4,9 +4,9 @@ import { ArrowRight, Star } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
 import api from "../utils/api";
-import { errorText, isActive, isStaffLead, plural, useNow } from "../lib/format";
+import { errorText, isActive, plural, useNow } from "../lib/format";
 import { TimeBlock } from "../components/TicketRow";
-import { Avatar, Count, Status } from "../components/ui";
+import { Count } from "../components/ui";
 import Solved from "../components/Solved";
 import Stage from "../components/Stage";
 
@@ -16,10 +16,8 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { toast } = useFeedback();
   const now = useNow();
-  const lead = isStaffLead(user.role);
   const [tickets, setTickets] = useState(null);
   const [statuses, setStatuses] = useState([]);
-  const [agents, setAgents] = useState([]);
   const [rating, setRating] = useState({ average: null, count: 0 });
   const [error, setError] = useState(false);
 
@@ -27,12 +25,10 @@ export default function DashboardPage() {
     api.get("/tickets").then((r) => setTickets(r.data.tickets || [])).catch(() => { setError(true); setTickets([]); });
     api.get("/tickets/meta/all").then((r) => setStatuses(r.data.statuses || [])).catch(() => {});
     api.get("/tickets/ratings/summary").then((r) => setRating(r.data)).catch(() => {});
-    if (lead) api.get("/tickets/workload/agents").then((r) => setAgents(r.data.workload || [])).catch(() => {});
-  }, [lead]);
+  }, []);
 
   const open = useMemo(() => (tickets || []).filter(isActive).sort((a, b) => (due(a) === due(b) ? 0 : due(a) - due(b))), [tickets]);
   const canCreate = ["Employee", "Admin"].includes(user.role);
-  const team = agents.map((a) => ({ ...a, n: Number(a.active_count) || 0 })).sort((a, b) => b.n - a.n).slice(0, 5);
 
   const resolve = useCallback(async (t) => {
     const done = statuses.find((s) => s.name === "Resolved");
@@ -60,12 +56,11 @@ export default function DashboardPage() {
             {tickets.slice(0, 5).map((t) => (
               <li key={t.id}>
                 <Link className="go newest" to={`/tickets/${t.id}`}>
-                  <TimeBlock ticket={t} now={now} />
                   <span style={{ minWidth: 0 }}>
                     <span className="clip title" style={{ display: "block" }}>{t.title}</span>
-                    <span className="pass small muted"><Avatar name={t.created_by_name} /><span className="clip">{t.created_by_name}</span><ArrowRight size={14} aria-label="to" />{t.assigned_to_name ? <><Avatar name={t.assigned_to_name} /><span className="clip">{t.assigned_to_name}</span></> : "nobody yet"}</span>
+                    <span className="small muted">{t.created_by_name}, {t.assigned_to_name ? `with ${t.assigned_to_name}` : "with nobody yet"}</span>
                   </span>
-                  <Status value={t.status} />
+                  <TimeBlock ticket={t} now={now} />
                 </Link>
               </li>
             ))}
@@ -74,12 +69,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {(team.length > 0 || rating.count > 0) && (
-        <ul className="team">
-          {team.map((a) => <li key={a.id} className="row"><Avatar name={a.full_name} /><div><strong>{a.full_name}</strong><p className="muted">{a.n ? plural(a.n, "active ticket") : "Free now"}</p></div></li>)}
-          {rating.count > 0 && <li className="row"><span className="avatar star"><Star size={20} fill="currentColor" /></span><div><strong><Count value={rating.average} format={(n) => n.toFixed(1)} /> out of 5</strong><p className="muted">from {plural(rating.count, "rating")}</p></div></li>}
-        </ul>
-      )}
+      {rating.count > 0 && <p className="muted rated"><Star size={18} fill="currentColor" /><span>People rate the help <b><Count value={rating.average} format={(n) => n.toFixed(1)} /> out of 5</b>, from {plural(rating.count, "rating")}</span></p>}
     </div>
   );
 }

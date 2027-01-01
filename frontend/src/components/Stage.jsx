@@ -5,27 +5,24 @@ import { Observer } from "gsap/Observer";
 import { ArrowLeft, ArrowRight, CircleCheck, Layers, Rows3 } from "lucide-react";
 import { plural, slaState, useMedia } from "../lib/format";
 import { still } from "../lib/motion";
-import { Handoff } from "./People";
-import { Thing } from "./ui";
 import { Letters } from "./Shout";
 import { setWash } from "./Wash";
 
 gsap.registerPlugin(Observer);
 
-const BEHIND = 5;   // cards drawn behind the top one
-const SEGMENTS = 14; // more tickets than this get a counter instead of one step each
+const BEHIND = 2;   // cards drawn behind the top one
 const STEP = 15.5;  // degrees between two cards on the wall
 const TOSSED = { x: 820, y: -260, z: 60, rotation: 24, rotationX: 0, rotationY: 42, scale: 1, autoAlpha: 0, filter: "brightness(1)" };
 
 /** What the stage says about a ticket. */
 function faceOf(ticket, now, first, staff) {
   const s = slaState(ticket, now);
-  if (!s) return { tone: "later", over: staff ? "No deadline" : "Your ticket", big: ["No", "rush"] };
+  if (!s) return { tone: "later", over: staff ? "No deadline" : "Your ticket", big: ["No rush"] };
   const over = {
     late: first ? (staff ? "Fix this first" : "Waiting the longest") : "Also late",
     soon: "Due within hours", today: "Due within a day", later: "There is time for this one",
   }[s.tone];
-  return { tone: s.tone, over, big: [s.size, s.word] };
+  return { tone: s.tone, over, big: [`${s.size} ${s.word}`] };
 }
 
 /**
@@ -104,7 +101,7 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
     }
     if (k < 0) return TOSSED;
     const m = phone ? 0.3 : 1;
-    return { x: k * 74 * m - (phone ? 0 : 14), y: -k * (phone ? 16 : 30), z: -k * 150, rotationX: phone ? 0 : 3, rotationY: phone ? -6 : -20, rotation: k * 1.5, scale: 1, autoAlpha: k >= BEHIND ? 0 : 1, filter: `brightness(${1 - Math.min(k, BEHIND) * 0.07})` };
+    return { x: k * 26 * m, y: -k * 20, z: -k * 90, rotationX: 0, rotationY: 0, rotation: 0, scale: 1, autoAlpha: k >= BEHIND ? 0 : 1, filter: `brightness(${1 - Math.min(k, BEHIND) * 0.03})` };
   }, [wall, at, mid, phone, side]);
 
   const from = wall ? Math.max(0, Math.floor(mid - side - 1)) : Math.max(0, at - 1);
@@ -233,15 +230,14 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
         {about && say && (
           <>
             <p className="a eyebrow">{say.over}</p>
-            <h1 className="shout time" style={{ "--n": Math.max(...say.big.map((w) => w.length)) }}><Letters lines={say.big} /></h1>
-            <p className="a about"><Link to={`/tickets/${about.id}`}>{about.title}</Link></p>
+            <h1 className="shout time" data-t={say.tone} style={{ "--n": say.big[0].length }}><Letters lines={say.big} /></h1>
           </>
         )}
         {shown === "wall" && <h1 className="shout wide"><Letters lines={[`${plural(n, "ticket")} left`]} /></h1>}
         {shown === "clear" && (
           <>
             <p className="a eyebrow">Nothing is waiting</p>
-            <h1 className="shout time" style={{ "--n": 5 }}><Letters lines={["All", "clear"]} /></h1>
+            <h1 className="shout time" style={{ "--n": 9 }}><Letters lines={["All clear"]} /></h1>
             <p className="a about">{canCreate ? <Link to="/tickets/new">Send a ticket</Link> : "New tickets show up here once they are assigned."}</p>
           </>
         )}
@@ -254,11 +250,12 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
             return (
               <article key={t.id} ref={(el) => { if (el) cards.current.set(t.id, el); else cards.current.delete(t.id); }} className={`cd${live ? " live" : ""}`} data-t={slaState(t, now)?.tone || "later"} aria-hidden={live || wall ? undefined : true}>
                 <div className="cd-in">
-                  <div className="cd-top"><span className="kind-of"><Thing category={t.category} />{t.category}</span><span>{t.priority}</span></div>
+                  <div className="cd-top"><span>{t.category}</span><span>{t.priority}</span></div>
                   <h2>{live ? <Link to={`/tickets/${t.id}`} draggable="false">{t.title}</Link> : t.title}</h2>
-                  <div className="quote"><Handoff ticket={t} /><p>{t.description}</p></div>
+                  <p className="gist">{t.description}</p>
+                  <p className="muted">From {t.created_by_name}, {t.assigned_to_name ? `with ${t.assigned_to_name}` : "with nobody yet"}</p>
                   <div className="row acts">
-                    {staff && <button type="button" className="btn primary solve" disabled={!live || saving} onClick={resolve}><CircleCheck size={18} />{live && saving ? "Saving" : "Mark as resolved"}</button>}
+                    {staff && <button type="button" className="btn primary" disabled={!live || saving} onClick={resolve}><CircleCheck size={18} />{live && saving ? "Saving" : "Mark as resolved"}</button>}
                     <button type="button" className={`btn${staff ? "" : " primary"}`} disabled={!live} onClick={() => navigate(`/tickets/${t.id}#reply`)}>Reply</button>
                   </div>
                   {!live && t.id !== leaving && <button type="button" className="cover" tabIndex={wall ? 0 : -1} onClick={() => open(t.id)}><span className="sr">Show {t.title}</span></button>}
@@ -273,9 +270,7 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
         <div className="track">
           <button type="button" className="step" aria-label="Previous ticket" disabled={wall ? mid <= lo : at === 0} onClick={() => go(-1)}><ArrowLeft size={20} /></button>
           <button type="button" className="step" aria-label="Next ticket" disabled={wall ? mid >= hi : at >= n - 1} onClick={() => go(1)}><ArrowRight size={20} /></button>
-          {!wall && (n <= SEGMENTS && !phone ? (
-            <ol className="segs">{list.map((t, i) => <li key={t.id}><button type="button" aria-label={`Ticket ${i + 1} of ${n}: ${t.title}`} aria-current={i === at ? "step" : undefined} className={i <= at ? "on" : ""} onClick={() => setCurrent(t.id)}><i /></button></li>)}</ol>
-          ) : <span className="num where">{at + 1} of {n}</span>)}
+          {!wall && <span className="num where">{at + 1} of {n}</span>}
           {n > 1 && <button type="button" className="all" onClick={flip}>{wall ? <><Layers size={18} />One at a time</> : <><Rows3 size={18} />See all</>}</button>}
         </div>
       )}

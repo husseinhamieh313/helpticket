@@ -23,9 +23,11 @@ export default function NotificationsPage() {
       {byDay(shown).map((g) => (
         <section key={g.label} className="notes" aria-label={g.label}>
           <h2>{g.label}</h2>
+          <div className="panel">
           <AnimatePresence initial={false} mode="popLayout">
             {g.items.map((n) => <NotificationItem key={n.id} n={n} i={i++} />)}
           </AnimatePresence>
+          </div>
         </section>
       ))}
       {!shown.length && <section className="panel"><Empty icon={BellRing} title={filter === "unread" ? "You're all caught up" : "Nothing here yet"}>Updates to your tickets show up here.</Empty></section>}

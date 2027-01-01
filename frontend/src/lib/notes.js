@@ -11,7 +11,7 @@ const SHAPES = [
     : { kind: "status", icon: RefreshCw, tone: "today", who: m[3], says: "changed the status", from: m[1], to: m[2] })],
   [/^Priority changed from (.+?) to (.+?) by (.+)$/, (m) => ({ kind: "priority", icon: Gauge, tone: m[2] === "Critical" ? "late" : "soon", who: m[3], says: "changed the priority", from: m[1], to: m[2] })],
   [/^Due date updated to (.+?) by (.+)$/, (m) => ({ kind: "due", icon: CalendarDays, tone: "soon", who: m[2], says: "moved the due date", due: m[1] })],
-  [/^Assigned to (.+) by (.+)$/, (m) => ({ kind: "assigned", icon: UserCheck, tone: "today", who: m[2], says: "handed it over", owner: m[1] })],
+  [/^Assigned to (.+) by (.+)$/, (m) => ({ kind: "assigned", icon: UserCheck, tone: "today", who: m[2], says: "gave this", owner: m[1] })],
   [/^Unassigned by (.+)$/, (m) => ({ kind: "unassigned", icon: UserMinus, tone: "soon", who: m[1], says: "took the agent off" })],
 ];
 

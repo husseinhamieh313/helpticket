@@ -152,7 +152,7 @@ export default function TicketDetailPage() {
               </>
             ) : (
               <>
-                {canDelete && <button type="button" className="btn danger sm" onClick={remove}><Trash2 size={16} />Delete</button>}
+                {canDelete && <button type="button" className="btn quiet sm" onClick={remove}><Trash2 size={16} />Delete</button>}
                 {canEdit && <button key="edit" type="button" className="btn sm" onClick={() => { setForm(formOf(ticket)); setEditing(true); }}><Pencil size={16} />Edit</button>}
               </>
             )}
@@ -160,7 +160,7 @@ export default function TicketDetailPage() {
         </div>
         <div>
           <p className="eyebrow">{ticket.reference_no}, {ticket.category}</p>
-          <Shout className="mid" id={`${id} ${sla?.word || ticket.status}`} lines={[sla ? sla.brief : ticket.status === "Resolved" ? "Solved" : ticket.status]} />
+          <Shout className="mid" tone={sla?.tone} id={`${id} ${sla?.word || ticket.status}`} lines={[sla ? sla.brief : ticket.status === "Resolved" ? "Solved" : ticket.status]} />
           <h1>{ticket.title}</h1>
         </div>
       </Hero>
@@ -284,7 +284,7 @@ export default function TicketDetailPage() {
           </div>
         </section>
 
-        <aside>
+        <aside className="panel">
           {!(editing && !employee) && (
             <section className="panel pad chain" aria-label="Who it belongs to">
               <Person label={`Sent by, ${ago(ticket.created_at)}`} name={ticket.created_by_name} you={ticket.created_by_id === user.id} />
@@ -319,7 +319,7 @@ export default function TicketDetailPage() {
               </dl>
             )}
             {!editing && !employee && isActive(ticket) && resolved && (
-              <button type="button" className="btn primary solve block tall" disabled={saving} onClick={() => apply({ status_id: String(resolved.id) }, `${ticket.reference_no} resolved`)}><CircleCheck size={18} />{saving ? "Saving" : "Mark as resolved"}</button>
+              <button type="button" className="btn primary block tall" disabled={saving} onClick={() => apply({ status_id: String(resolved.id) }, `${ticket.reference_no} resolved`)}><CircleCheck size={18} />{saving ? "Saving" : "Mark as resolved"}</button>
             )}
           </form>
           {ticket.status === "Resolved" && (

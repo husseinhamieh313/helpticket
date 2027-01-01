@@ -11,7 +11,7 @@ export default function Door({ state = "", children }) {
   const root = useRef(null);
 
   useLayoutEffect(() => {
-    const fit = () => setWash({ tone: "late", height: root.current.offsetHeight });
+    const fit = () => setWash({ tone: "ink", height: root.current.offsetHeight });
     const size = new ResizeObserver(fit);
     size.observe(root.current);
     fit();
@@ -48,7 +48,7 @@ export default function Door({ state = "", children }) {
         </div>
         <div className="pile-room">
           <div ref={pile} className="pile">
-            <i className="under u3" /><i className="under u2" /><i className="under u1" />
+            <i className="under u2" /><i className="under u1" />
             <section className="door-card">{children}</section>
           </div>
         </div>
