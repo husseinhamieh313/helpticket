@@ -10,8 +10,7 @@ import { setWash } from "./Wash";
 
 gsap.registerPlugin(Observer);
 
-const LOOK = +document.documentElement.dataset.look || 0;
-const BEHIND = LOOK ? 3 : 2;   // cards drawn behind the top one
+const BEHIND = 3;   // cards drawn behind the top one
 const STEP = 15.5;  // degrees between two cards on the wall
 const TOSSED = { x: 820, y: -260, z: 60, rotation: 24, rotationX: 0, rotationY: 42, scale: 1, autoAlpha: 0, filter: "brightness(1)" };
 
@@ -102,7 +101,7 @@ export default function Stage({ tickets, now, staff, canCreate, onResolve, onGon
     }
     if (k < 0) return TOSSED;
     const m = phone ? 0.3 : 1;
-    return { x: k * (LOOK ? 44 : 26) * m, y: -k * 20, z: -k * 90, rotationX: LOOK && !phone ? 2 : 0, rotationY: LOOK && !phone ? -5 - LOOK * 3 : 0, rotation: LOOK ? k * 1.5 : 0, scale: 1, autoAlpha: k >= BEHIND ? 0 : 1, filter: `brightness(${1 - Math.min(k, BEHIND) * 0.03})` };
+    return { x: k * 44 * m, y: -k * 20, z: -k * 90, rotationX: phone ? 0 : 2, rotationY: phone ? 0 : -11, rotation: k * 1.5, scale: 1, autoAlpha: k >= BEHIND ? 0 : 1, filter: `brightness(${1 - Math.min(k, BEHIND) * 0.03})` };
   }, [wall, at, mid, phone, side]);
 
   const from = wall ? Math.max(0, Math.floor(mid - side - 1)) : Math.max(0, at - 1);

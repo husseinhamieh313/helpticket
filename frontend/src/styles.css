@@ -1,5 +1,5 @@
 /* ─── Tokens ──────────────────────────────────────────────────────────────
-   A quiet page. Colour is kept for the time a ticket has left:
+   A quiet page with one panel of full colour. Colour is the time a ticket has left:
    red is late, amber is due soon, teal is due within a day, blue has time, green is solved, ink is everything else. */
 :root {
   --font: "Schibsted Grotesk Variable", "Segoe UI", system-ui, sans-serif;
@@ -736,6 +736,69 @@ dialog.palette { width: min(580px, calc(100vw - 32px)); margin-top: 12vh; }
   table.fold td.act { display: none; } /* the ticket page has the same action */
   table.fold td[data-l]::before { content: attr(data-l); display: block; font-size: 12.5px; color: var(--faint); }
 }
+
+/* ─── Colour panel ───────────────────────────────────────────────────── */
+/* `--fill` is the solid urgency colour and `--in` the text on it. `:root` lifts these rules above the quiet ones earlier on. */
+[data-t="late"], :root[data-tone="late"] { --fill: #d92b1c; --in: #fff; }
+[data-t="soon"], :root[data-tone="soon"] { --fill: #f0a30a; --in: #14161c; }
+[data-t="today"], :root[data-tone="today"] { --fill: #0a7565; --in: #fff; }
+[data-t="later"], :root[data-tone="later"] { --fill: #1f55b5; --in: #fff; }
+[data-t="done"], :root[data-tone="done"] { --fill: #0f7a43; --in: #fff; }
+[data-t="ink"], :root[data-tone="ink"] { --fill: #1b2233; --in: #fff; }
+:root[data-theme="dark"] [data-t="late"], :root[data-theme="dark"][data-tone="late"] { --fill: #b32114; }
+:root[data-theme="dark"] [data-t="soon"], :root[data-theme="dark"][data-tone="soon"] { --fill: #d58f06; }
+
+/* People have colours, a status is a pill, the time is a chip. */
+:root .avatar[style] { background: var(--who); color: #fff; }
+:root .tag.st { padding: 4px 12px 4px 10px; border-radius: 20px; font-size: 14px; font-weight: 660; background: color-mix(in srgb, var(--st) 14%, var(--surface)); }
+:root .tk { padding-block: 15px; grid-template-columns: auto 92px minmax(0, 1fr) 134px 78px 220px; }
+:root .tk:not(:has(> .tick)) { grid-template-columns: 92px minmax(0, 1fr) 134px 78px 220px; }
+:root .tk > .tb { order: -1; } :root .tk > .tick { order: -2; }
+:root .tk .tb { justify-content: center; }
+:root .tk .title { font-size: 17px; }
+:root .tb, :root .tb[data-t] { padding: 7px 12px; border-radius: 10px; font-weight: 720; font-size: 15px; background: var(--fill); color: var(--in); }
+:root .lines .newest { grid-template-columns: 92px minmax(0, 1fr); }
+:root .newest .tb { order: -1; justify-content: center; }
+:root .head h1.shout { font-size: clamp(40px, 5vw, 68px); }
+:root .panel, :root .filters { --card: 0 0 0 1px var(--line), 0 18px 36px -28px rgb(20 22 28 / 0.35); }
+:root .stage { --h: 360px; }
+:root .shout.mid { font-size: clamp(56px, 8vw, 112px); }
+:root .cd h2 { font-size: 28px; }
+
+/* The most urgent ticket, and the top of a ticket page, sit in one rounded panel of full colour. */
+:root .stage { background: var(--fill); --on: var(--in); border-radius: 32px; padding: 40px 52px 36px; margin-top: 8px; transition: background-color 0.5s; }
+:root .stage.on-wall { overflow: hidden; }
+:root .ticket-head { background: var(--fill); --on: var(--in); border-radius: 32px; padding: 26px 40px 34px; margin-top: 8px; transition: background-color 0.5s; }
+:root :is(.stage, .ticket-head) :is(.eyebrow, .shout) { color: var(--in); }
+:root :is(.step, .all) { background: color-mix(in srgb, var(--in) 18%, transparent); }
+:root .deck-room { width: 410px; margin-top: 14px; }
+:root .shout.time { font-weight: 850; font-size: min(calc((100vw - 2 * var(--gutter) - 660px) / var(--n) / 0.56), 160px); }
+
+@media (max-width: 1100px) {
+  :root .tk { grid-template-columns: auto 92px minmax(0, 1fr) 200px; }
+  :root .tk:not(:has(> .tick)) { grid-template-columns: 92px minmax(0, 1fr) 200px; }
+}
+@media (max-width: 900px) {
+  :root .stage { --h: 330px; padding: 24px 22px 20px; border-radius: 26px; }
+  :root .deck-room { width: min(410px, calc(100% - 14px)); }
+  :root .shout.time { font-size: min(calc((100vw - 2 * var(--gutter) - 50px) / var(--n) / 0.56), 112px); }
+  :root .ticket-head { padding: 18px 20px 24px; border-radius: 26px; }
+}
+@media (max-width: 720px) {
+  :root .tk, :root .tk:not(:has(> .tick)) { grid-template-columns: minmax(0, 1fr) auto; }
+  :root .tk > * { order: 0; }
+  :root .cd h2 { font-size: 25px; }
+}
+:root .tk .tag.st { justify-self: start; }
+:root .where { color: var(--in); }
+:root .ticket-head .btn.quiet { color: var(--in); --sweep: var(--in); --swept: var(--fill); }
+/* Sign-in: the panel fills the window, less a margin */
+:root .door .wash { inset: 16px; height: auto !important; border-radius: 32px; }
+:root .door .coat { background: #1f55b5; }
+:root .door > .brand, :root .pitch :is(.shout, .lead-in) { color: #fff; }
+:root .door { padding-inline: max(var(--gutter), 64px); } :root .door > .brand { margin-top: 48px; }
+@media (max-width: 900px) { :root .door { padding-inline: 24px; } :root .door .wash { inset: 8px; border-radius: 26px; } :root .door > .brand { margin-top: 30px; } }
+@media (max-width: 720px) { :root .cd-in { padding: 20px; } :root .cd .btn { padding: 0 15px; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop {
